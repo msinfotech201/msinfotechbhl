@@ -35,7 +35,7 @@
     <!-- LAPTOPS -->
     <section id="tab-laptops" class="admin-tab-panel">
       <h2>Old Laptop Stock</h2>
-      <p class="hint">Yahan se add/edit/delete karte hi website par turant reflect hoga.</p>
+      <p class="hint">Changes made here appear on the website immediately.</p>
       <div class="admin-toolbar">
         <span id="laptop-count"></span>
         <button class="admin-btn small" id="add-laptop-btn">+ Add Laptop</button>
@@ -51,7 +51,7 @@
     <!-- PRINTERS -->
     <section id="tab-printers" class="admin-tab-panel" style="display:none;">
       <h2>Old Printer Stock</h2>
-      <p class="hint">Yahan se add/edit/delete karte hi website par turant reflect hoga.</p>
+      <p class="hint">Changes made here appear on the website immediately.</p>
       <div class="admin-toolbar">
         <span id="printer-count"></span>
         <button class="admin-btn small" id="add-printer-btn">+ Add Printer</button>
@@ -67,7 +67,7 @@
     <!-- ENQUIRIES -->
     <section id="tab-enquiries" class="admin-tab-panel" style="display:none;">
       <h2>Website Enquiries</h2>
-      <p class="hint">Contact form se aayi sabhi enquiries yahan dikhti hain.</p>
+      <p class="hint">All enquiries from the contact form appear here.</p>
       <div style="overflow-x:auto;">
       <table class="admin-table">
         <thead><tr><th>Name / Mobile</th><th>Service</th><th>Message</th><th>Date</th><th>Status</th><th>Actions</th></tr></thead>
@@ -79,7 +79,7 @@
     <!-- USERS -->
     <section id="tab-users" class="admin-tab-panel" style="display:none;">
       <h2>Admin Users</h2>
-      <p class="hint">Naye admin/staff users add karein aur unka role set karein. (Sirf "admin" role isko dekh/use kar sakta hai.)</p>
+      <p class="hint">Add admin or staff users and set their role. (Only the "admin" role can see this.)</p>
       <div class="admin-toolbar">
         <span></span>
         <button class="admin-btn small" id="add-user-btn">+ Add User</button>
@@ -162,14 +162,14 @@
 <div class="admin-modal-overlay" id="user-modal-overlay">
   <div class="admin-modal">
     <h3>Add Admin User</h3>
-    <p class="hint">Unka Gmail address daalein — wo "Sign in with Google" par isi account se login kar payenge, koi password banane ki zaroorat nahi.</p>
+    <p class="hint">Enter their Gmail address. They sign in with Google using that account, with no password needed.</p>
     <form id="user-form">
       <div class="admin-field"><label>Gmail Address</label><input name="email" type="email" required placeholder="name@gmail.com"></div>
       <div class="admin-field">
         <label>Role</label>
         <select name="role">
-          <option value="staff">Staff (stock + enquiries manage kar sakta hai)</option>
-          <option value="admin">Admin (users bhi manage kar sakta hai)</option>
+          <option value="staff">Staff (can manage stock and enquiries)</option>
+          <option value="admin">Admin (can also manage users)</option>
         </select>
       </div>
       <p id="user-form-msg" class="admin-msg"></p>

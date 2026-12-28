@@ -17,23 +17,23 @@ function sign(){
  c.onpointerup=c.onpointercancel=()=>on=false;
 }
 onAuthStateChanged(auth,async u=>{
- if(!u)return $('#doc').textContent='Pehle Dashboard par login karein.';
+ if(!u)return $('#doc').textContent='Please sign in from the Dashboard first.';
  try{
   const d=await get(type==='report'?'history':type==='qr'?'assets':'amc',id);
-  if(!d)return $('#doc').textContent='Record nahi mila.';
+  if(!d)return $('#doc').textContent='Record not found.';
   const head=t=>`<h2>MSinfotech</h2><h3>${t}</h3><p>Date: ${new Date().toLocaleDateString('en-IN')}</p>`;
   if(type==='qr'){
-   $('#doc').innerHTML=`<b>MSinfotech Support</b><div id="qr"></div><p>${esc(d.name)} · ${esc(d.serial)}<br>Problem ho to scan karein</p>`;
+   $('#doc').innerHTML=`<b>MSinfotech Support</b><div id="qr"></div><p>${esc(d.name)} · ${esc(d.serial)}<br>Scan to report a problem</p>`;
    new QRCode($('#qr'),{text:new URL('support.html?asset='+encodeURIComponent(d.name+' '+(d.serial||'')),location.href).href,width:160,height:160});
   }else if(type==='report'){
-   $('#doc').innerHTML=head('Service report')+table([['Client',d.client],['Asset / problem',d.name],['Service date',d.date],['Kaam',d.work],['Part badla',d.part||'-'],['Engineer',d.eng?(await get('engineers',d.eng))?.name||d.eng:'-']])+'<p>Client ke sign:</p><canvas width="400" height="140"></canvas>';
+   $('#doc').innerHTML=head('Service report')+table([['Client',d.client],['Asset / problem',d.name],['Service date',d.date],['Work done',d.work],['Part replaced',d.part||'-'],['Engineer',d.eng?(await get('engineers',d.eng))?.name||d.eng:'-']])+'<p>Client signature:</p><canvas width="400" height="140"></canvas>';
    sign();
   }else if(type==='quote'){
    const fee=d.fee||d.amount||0;
-   $('#doc').innerHTML=head('AMC renewal quotation')+table([['Client',d.client],['Site',d.site],['Current expiry',d.end],['Avadhi','12 mahine'],['Rakam','₹'+fee]])+'<p>Authorised signature: ______________</p>';
+   $('#doc').innerHTML=head('AMC renewal quotation')+table([['Client',d.client],['Site',d.site],['Current expiry',d.end],['Period','12 months'],['Amount','₹'+fee]])+'<p>Authorised signature: ______________</p>';
   }else{
    const got=(await getDocs(query(collection(db,'payments'),where('amc','==',id)))).docs.reduce((s,x)=>s+x.data().amount,0);
-   $('#doc').innerHTML=head('AMC payment bill')+table([['Client',d.client],['Site',d.site],['AMC',d.start+' se '+d.end],['Kul rakam','₹'+(d.amount||0)],['Mila','₹'+got],['Baaki','₹'+((d.amount||0)-got)]])+'<p>Authorised signature: ______________</p>';
+   $('#doc').innerHTML=head('AMC payment bill')+table([['Client',d.client],['Site',d.site],['AMC',d.start+' to '+d.end],['Total','₹'+(d.amount||0)],['Received','₹'+got],['Due','₹'+((d.amount||0)-got)]])+'<p>Authorised signature: ______________</p>';
   }
  }catch(e){fail(e)}
 });

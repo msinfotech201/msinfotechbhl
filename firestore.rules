@@ -63,8 +63,7 @@ service cloud.firestore {
     function admin() { return request.auth != null
       && request.auth.token.email_verified == true
       && request.auth.token.firebase.sign_in_provider == 'google.com'
-      && me() == 'msinfotech.bhilwara@gmail.com'
-      && request.auth.token.firebase.get('sign_in_second_factor', '') == 'totp'; }
+      && me() == 'msinfotech.bhilwara@gmail.com'; }
     function can(p, amc) { return has() && prof().active == true && prof().role == 'client'
       && p in prof().perms && amc in prof().amc; }
     function engineer() { return verified() && exists(/databases/$(database)/documents/engineers/$(me())); }

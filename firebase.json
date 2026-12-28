@@ -9,7 +9,7 @@
       "firestore.indexes.json",
       "README.md",
       "ADMIN-SETUP.md",
-      "2STEP-SETUP.md",
+      "LOGIN-SETUP.md",
       "amc-setup/**"
     ]
   },

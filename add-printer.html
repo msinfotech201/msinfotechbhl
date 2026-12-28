@@ -85,20 +85,20 @@
   <div class="container">
     <p class="crumbs"><a href="index.html">Home</a> / <a href="old-printer.html">Old Printer Stock</a> / Add a printer</p>
     <span class="eyebrow">Owner tool &mdash; not a public page</span>
-    <h1>Naya printer stock mein add karne ka tool</h1>
-    <p style="max-width:66ch;">Yeh page customers ko nahi dikhti aur Google search mein bhi nahi aati. Neeche form bharein, right side mein live preview dekhein, phir <strong>"Generate Code"</strong> dabakar milne wala code copy karke <code>printer-data.js</code> file mein paste kar dein.</p>
+    <h1>Add a new printer to stock</h1>
+    <p style="max-width:66ch;">Customers cannot see this page. Fill in the form, check the preview, then click <strong>"Generate Code"</strong> and paste the code into <code>printer-data.js</code>.</p>
   </div>
 </section>
 
 <section class="section section--white">
   <div class="container">
     <div class="notice-box" style="color:var(--blue); background:rgba(22,82,196,.08); border-color:rgba(22,82,196,.3);">
-      <strong>Kaise kaam karta hai:</strong> Yeh static website hai (GitHub Pages par), isliye form seedha website par save nahi hota &mdash; yeh tool aapke liye ready-made code banata hai jise aap khud <code>printer-data.js</code> file mein paste karke GitHub par push karte hain. Neeche 3 steps hain.
+      <strong>How it works:</strong> This is a static website, so the form does not save directly. It creates code that you paste into <code>printer-data.js</code> and push to GitHub. There are 3 steps.
     </div>
 
     <div class="generator-grid">
       <div>
-        <div class="step-note"><span class="step-num">1</span><div><h3 style="margin-bottom:.2em;">Form bharein</h3><p style="font-size:.9rem; margin:0;">Printer ki details neeche fill karein &mdash; right side mein turant preview dikhega, bilkul waisa jaisa <a href="old-printer.html">Old Printer Stock</a> page par dikhega.</p></div></div>
+        <div class="step-note"><span class="step-num">1</span><div><h3 style="margin-bottom:.2em;">Fill the form</h3><p style="font-size:.9rem; margin:0;">Enter the printer details below. The preview shows how it will look on the <a href="old-printer.html">Old Printer Stock</a> page.</p></div></div>
 
         <div class="form-row-2">
           <div class="form-field"><label for="f-brand">Brand</label><input type="text" id="f-brand" placeholder="e.g. HP"></div>
@@ -152,9 +152,9 @@
           <div class="form-field"><label for="f-image">Photo filename</label><input type="text" id="f-image" placeholder="e.g. hp-laserjet-m126nw.jpg"></div>
         </div>
 
-        <div class="step-note" style="margin-top:26px;"><span class="step-num">2</span><div><h3 style="margin-bottom:.2em;">Photo save karein</h3><p style="font-size:.9rem; margin:0;">Printer ki photo ko upar diye gaye filename se <code>assets/printers/</code> folder mein save karein (GitHub par: us folder mein "Add file &rarr; Upload files").</p></div></div>
+        <div class="step-note" style="margin-top:26px;"><span class="step-num">2</span><div><h3 style="margin-bottom:.2em;">Save the photo</h3><p style="font-size:.9rem; margin:0;">Save the photo in the <code>assets/printers/</code> folder using the filename shown above (on GitHub: "Add file &rarr; Upload files").</p></div></div>
 
-        <div class="step-note"><span class="step-num">3</span><div><h3 style="margin-bottom:.2em;">Code copy-paste karein</h3><p style="font-size:.9rem; margin:0;">Neeche "Generate Code" dabayein, code copy karein, aur <code>printer-data.js</code> file kholkar <code>printerStock = [</code> ke turant baad naya block paste kar dein. File save karke GitHub par push/upload kar dein &mdash; 1-2 min mein <code>old-printer.html</code> par live ho jayega. Kisi printer ko <strong>hamesha ke liye hatana</strong> ho (sell ho jaane par), to <code>printer-data.js</code> mein uska poora block delete kar dein.</p></div></div>
+        <div class="step-note"><span class="step-num">3</span><div><h3 style="margin-bottom:.2em;">Copy and paste the code</h3><p style="font-size:.9rem; margin:0;">Click "Generate Code", copy it, open <code>printer-data.js</code> and paste it just after <code>printerStock = [</code>. Save and push to GitHub; it goes live on <code>old-printer.html</code> in 1-2 minutes. To remove a sold printer permanently, delete its whole block from <code>printer-data.js</code>.</p></div></div>
 
         <button type="button" id="generate-btn" class="btn btn-red btn-block">Generate Code</button>
       </div>

@@ -10,7 +10,7 @@ const SUPER=['msinfotech.bhilwara@gmail.com'];
 export const DOMAIN='@msinfotech.user';
 export async function role(u){
  const m=u.email,by=u.providerData[0]?.providerId;
- if(by==='google.com')return SUPER.includes(m)?(multiFactor(u).enrolledFactors.length?'admin':'enroll'):null;
+ if(by==='google.com')return SUPER.includes(m)?'admin':null;
  if(by!=='password'||!m.endsWith(DOMAIN))return null;
  const p=(await getDoc(doc(db,'users',m))).data();
  return p?.active&&p.role!=='admin'?p.role:null;

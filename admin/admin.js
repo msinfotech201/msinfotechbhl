@@ -76,7 +76,7 @@ function loadLaptops() {
     var tbody = document.querySelector("#laptop-rows");
     document.querySelector("#laptop-count").textContent = snap.size + " laptop(s)";
     if (snap.empty) {
-      tbody.innerHTML = '<tr><td colspan="5">Koi laptop add nahi kiya gaya hai.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="5">No laptops added yet.</td></tr>';
       return;
     }
     tbody.innerHTML = snap.docs.map(function (doc) {
@@ -100,7 +100,7 @@ function loadLaptops() {
     });
     tbody.querySelectorAll("[data-delete]").forEach(function (b) {
       b.addEventListener("click", function () {
-        if (confirm("Yeh laptop hamesha ke liye delete karna hai?")) {
+        if (confirm("Permanently delete this laptop?")) {
           db.collection("laptops").doc(b.getAttribute("data-delete")).delete().then(loadLaptops);
         }
       });
@@ -164,7 +164,7 @@ document.querySelector("#laptop-form").addEventListener("submit", function (e) {
     document.querySelector("#laptop-modal-overlay").classList.remove("is-open");
     loadLaptops();
   }).catch(function (err) {
-    alert("Save nahi ho paya: " + err.message);
+    alert("Could not save: " + err.message);
   }).finally(function () {
     btn.disabled = false;
   });
@@ -180,7 +180,7 @@ function loadPrinters() {
     var tbody = document.querySelector("#printer-rows");
     document.querySelector("#printer-count").textContent = snap.size + " printer(s)";
     if (snap.empty) {
-      tbody.innerHTML = '<tr><td colspan="5">Koi printer add nahi kiya gaya hai.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="5">No printers added yet.</td></tr>';
       return;
     }
     tbody.innerHTML = snap.docs.map(function (doc) {
@@ -204,7 +204,7 @@ function loadPrinters() {
     });
     tbody.querySelectorAll("[data-delete]").forEach(function (b) {
       b.addEventListener("click", function () {
-        if (confirm("Yeh printer hamesha ke liye delete karna hai?")) {
+        if (confirm("Permanently delete this printer?")) {
           db.collection("printers").doc(b.getAttribute("data-delete")).delete().then(loadPrinters);
         }
       });
@@ -265,7 +265,7 @@ document.querySelector("#printer-form").addEventListener("submit", function (e) 
     document.querySelector("#printer-modal-overlay").classList.remove("is-open");
     loadPrinters();
   }).catch(function (err) {
-    alert("Save nahi ho paya: " + err.message);
+    alert("Could not save: " + err.message);
   }).finally(function () {
     btn.disabled = false;
   });
@@ -278,7 +278,7 @@ function loadEnquiries() {
   db.collection("enquiries").orderBy("createdAt", "desc").get().then(function (snap) {
     var tbody = document.querySelector("#enquiry-rows");
     if (snap.empty) {
-      tbody.innerHTML = '<tr><td colspan="6">Abhi tak koi enquiry nahi aayi.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="6">No enquiries yet.</td></tr>';
       return;
     }
     tbody.innerHTML = snap.docs.map(function (doc) {
@@ -311,7 +311,7 @@ function loadEnquiries() {
     });
     tbody.querySelectorAll("[data-delete]").forEach(function (b) {
       b.addEventListener("click", function () {
-        if (confirm("Yeh enquiry delete karni hai?")) {
+        if (confirm("Delete this enquiry?")) {
           db.collection("enquiries").doc(b.getAttribute("data-delete")).delete().then(loadEnquiries);
         }
       });
@@ -352,7 +352,7 @@ function loadUsers() {
     });
     tbody.querySelectorAll("[data-remove]").forEach(function (b) {
       b.addEventListener("click", function () {
-        if (confirm("Is user ka admin panel access hata dein? (Unka login account nahi hataya jaayega, sirf panel ka access band hoga.)")) {
+        if (confirm("Remove this user's admin panel access? (Their login account stays; only panel access ends.)")) {
           db.collection("admins").doc(b.getAttribute("data-remove")).delete().then(loadUsers);
         }
       });
@@ -393,7 +393,7 @@ document.querySelector("#user-form").addEventListener("submit", function (e) {
     })
     .catch(function (err) {
       msg.className = "admin-msg error";
-      msg.textContent = "User add nahi ho paya: " + err.message;
+      msg.textContent = "Could not add user: " + err.message;
     })
     .finally(function () {
       btn.disabled = false;

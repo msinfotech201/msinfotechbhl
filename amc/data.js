@@ -12,7 +12,7 @@ const book=sheets=>{const w=XLSX.utils.book_new();for(const [n,r] of sheets)XLSX
 $('#export').onclick=async()=>{try{const s=[];for(const c of ['amc','assets','tickets','history','payments','engineers'])s.push([c,await all(c)]);XLSX.writeFile(book(s),'msinfotech-backup.xlsx')}catch(e){fail(e)}};
 $('#template').onclick=()=>XLSX.writeFile(book([['AMC',[{client:'ABC School',site:'Bhilwara',phone:'',start:'2026-04-01',end:'2027-03-31',amount:12000}]],['Assets',[{client:'ABC School',name:'PC-1',serial:'SN001',first:'2027-01-10',every:3}]]]),'import-template.xlsx');
 $('#file').onchange=async e=>{
- const file=e.target.files[0];if(!file||!confirm('Import shuru karein? Template wali example row hata di hai na?'))return;
+ const file=e.target.files[0];if(!file||!confirm('Start import? Have you removed the example row from the template?'))return;
  try{
   const w=XLSX.read(await file.arrayBuffer(),{cellDates:true}),rows=n=>w.Sheets[n]?XLSX.utils.sheet_to_json(w.Sheets[n],{defval:''}):[];
   const amc=await all('amc'),assets=await all('assets'),skip=[];let n=0;
@@ -27,7 +27,7 @@ $('#file').onchange=async e=>{
    if(!c||!v.name||!v.first||assets.some(x=>x.amc===v.amc&&x.name===v.name&&x.serial===v.serial)){skip.push('Assets row '+(i+2));continue}
    await addDoc(collection(db,'assets'),v);assets.push(v);n++;
   }
-  $('#msg').textContent=`${n} record import hue.`+(skip.length?' Chhode gaye (galat ya pehle se maujood): '+skip.join(', '):'');
+  $('#msg').textContent=`${n} records imported.`+(skip.length?' Skipped (invalid or already present): '+skip.join(', '):'');
  }catch(x){fail(x)}
  e.target.value='';
 };
