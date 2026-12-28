@@ -29,7 +29,7 @@ $('#list').onclick=async e=>{
  const x=data[k].find(y=>y.id===id),work=prompt('Kya kaam kiya?');if(!work)return;
  const part=prompt('Kaunsa part badla? (khali chhod sakte hain)')||'';
  try{
-  await addDoc(collection(db,'history'),{asset:k==='assets'?id:'',name:x.name||x.subject,client:x.client,eng:me,work,part,date:day(),at:Date.now()});
+  await addDoc(collection(db,'history'),{amc:x.amc,asset:k==='assets'?id:'',name:x.name||x.subject,client:x.client,eng:me,work,part,date:day(),at:Date.now()});
   await updateDoc(doc(db,k,id),k==='assets'?{last:day()}:{status:'Resolved',note:work});
  }catch(err){fail(err)}
 };

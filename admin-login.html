@@ -59,6 +59,7 @@ btn.addEventListener("click", function () {
       checkAdminAndProceed(result.user, true);
     })
     .catch(function (err) {
+      if (err && err.code === "auth/multi-factor-auth-required") { location.href = "amc/login.html?next=shop"; return; }
       btn.disabled = false;
       if (err && err.code === "auth/popup-closed-by-user") {
         showMsg("Sign-in was cancelled.", "info");

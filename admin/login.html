@@ -71,6 +71,7 @@ btn.addEventListener("click", function () {
       }
     })
     .catch(function (err) {
+      if (arguments[0] && arguments[0].code === "auth/multi-factor-auth-required") { location.href = "../amc/login.html?next=shop2"; return; }
       msg.className = "admin-msg error";
       msg.textContent = friendlyError(err);
     })

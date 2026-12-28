@@ -52,44 +52,55 @@ service cloud.firestore {
     match /printers/{id} { allow read: if true; allow write: if isAdmin(); }
     match /enquiries/{id} { allow read, update, delete: if isAdmin(); }
 
-    function verified() { return request.auth != null && request.auth.token.email_verified == true; }
+    function verified() { return request.auth != null
+      && request.auth.token.firebase.sign_in_provider == 'password'
+      && request.auth.token.email.matches('.*@msinfotech[.]user'); }
     // ===== AMC portal (shop website se alag) =====
-    // AMC admin ke Gmail yahan likhein
-    function admin() { return verified() && request.auth.token.email in ['msinfotech.bhilwara@gmail.com']; }
-
+    // Super admin (baaki users portal ke Users page se)
     function me() { return request.auth.token.email; }
+    function has() { return verified() && exists(/databases/$(database)/documents/users/$(me())); }
+    function prof() { return get(/databases/$(database)/documents/users/$(me())).data; }
+    function admin() { return request.auth != null
+      && request.auth.token.email_verified == true
+      && request.auth.token.firebase.sign_in_provider == 'google.com'
+      && me() == 'msinfotech.bhilwara@gmail.com'
+      && request.auth.token.firebase.get('sign_in_second_factor', '') == 'totp'; }
+    function can(p, amc) { return has() && prof().active == true && prof().role == 'client'
+      && p in prof().perms && amc in prof().amc; }
     function engineer() { return verified() && exists(/databases/$(database)/documents/engineers/$(me())); }
     function mine() { return engineer() && resource.data.eng == me(); }
     function changes() { return request.resource.data.diff(resource.data).affectedKeys(); }
 
+    match /users/{email} {
+      allow read: if admin() || (verified() && me() == email);
+      allow write: if admin();
+    }
     match /engineers/{email} {
       allow read: if admin() || (verified() && me() == email);
       allow write: if admin();
     }
-    match /payments/{id} { allow read, write: if admin(); }
+    match /payments/{id} {
+      allow read: if admin() || can('payments', resource.data.amc);
+      allow write: if admin();
+    }
     match /history/{id} {
-      allow read: if admin() || mine();
+      allow read: if admin() || mine() || can('history', resource.data.amc);
       allow create: if admin() || (engineer() && request.resource.data.eng == me());
       allow update, delete: if admin();
     }
     match /amc/{id} { allow read, write: if admin(); }
     match /assets/{id} {
-      allow read: if admin() || mine();
+      allow read: if admin() || mine() || can('assets', resource.data.amc);
       allow create, delete: if admin();
       allow update: if admin() || (mine() && changes().hasOnly(['last']));
     }
-    match /clientUsers/{email} {
-      allow read: if admin() || (verified() && request.auth.token.email == email);
-      allow write: if admin();
-    }
     match /tickets/{id} {
-      allow read: if admin() || (verified() && resource.data.email == request.auth.token.email) || mine();
-      allow create: if verified()
+      allow read: if admin() || mine() || can('tickets', resource.data.amc);
+      allow create: if can('newticket', request.resource.data.amc)
         && request.resource.data.keys().hasOnly(['subject','details','amc','client','email','status','created'])
-        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.email == me()
         && request.resource.data.status == 'Open'
-        && request.resource.data.amc == get(/databases/$(database)/documents/clientUsers/$(request.auth.token.email)).data.amc
-        && request.resource.data.client == get(/databases/$(database)/documents/clientUsers/$(request.auth.token.email)).data.client;
+        && request.resource.data.client == prof().labels[request.resource.data.amc];
       allow delete: if admin();
       allow update: if admin() || (mine() && changes().hasOnly(['status','note'])
         && request.resource.data.status in ['In progress','Resolved']);
