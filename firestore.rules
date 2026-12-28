@@ -47,6 +47,54 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    // ---- Shop stock: sab dekh sakte hain, sirf shop admin badal sakta hai ----
+    match /laptops/{id} { allow read: if true; allow write: if isAdmin(); }
+    match /printers/{id} { allow read: if true; allow write: if isAdmin(); }
+    match /enquiries/{id} { allow read, update, delete: if isAdmin(); }
+
+    function verified() { return request.auth != null && request.auth.token.email_verified == true; }
+    // ===== AMC portal (shop website se alag) =====
+    // AMC admin ke Gmail yahan likhein
+    function admin() { return verified() && request.auth.token.email in ['msinfotech.bhilwara@gmail.com']; }
+
+    function me() { return request.auth.token.email; }
+    function engineer() { return verified() && exists(/databases/$(database)/documents/engineers/$(me())); }
+    function mine() { return engineer() && resource.data.eng == me(); }
+    function changes() { return request.resource.data.diff(resource.data).affectedKeys(); }
+
+    match /engineers/{email} {
+      allow read: if admin() || (verified() && me() == email);
+      allow write: if admin();
+    }
+    match /payments/{id} { allow read, write: if admin(); }
+    match /history/{id} {
+      allow read: if admin() || mine();
+      allow create: if admin() || (engineer() && request.resource.data.eng == me());
+      allow update, delete: if admin();
+    }
+    match /amc/{id} { allow read, write: if admin(); }
+    match /assets/{id} {
+      allow read: if admin() || mine();
+      allow create, delete: if admin();
+      allow update: if admin() || (mine() && changes().hasOnly(['last']));
+    }
+    match /clientUsers/{email} {
+      allow read: if admin() || (verified() && request.auth.token.email == email);
+      allow write: if admin();
+    }
+    match /tickets/{id} {
+      allow read: if admin() || (verified() && resource.data.email == request.auth.token.email) || mine();
+      allow create: if verified()
+        && request.resource.data.keys().hasOnly(['subject','details','amc','client','email','status','created'])
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.status == 'Open'
+        && request.resource.data.amc == get(/databases/$(database)/documents/clientUsers/$(request.auth.token.email)).data.amc
+        && request.resource.data.client == get(/databases/$(database)/documents/clientUsers/$(request.auth.token.email)).data.client;
+      allow delete: if admin();
+      allow update: if admin() || (mine() && changes().hasOnly(['status','note'])
+        && request.resource.data.status in ['In progress','Resolved']);
+    }
+
     // Everything else is closed by default.
     match /{document=**} {
       allow read, write: if false;

@@ -8,7 +8,8 @@
       "firestore.rules",
       "firestore.indexes.json",
       "README.md",
-      "ADMIN-SETUP.md"
+      "ADMIN-SETUP.md",
+      "amc-setup/**"
     ]
   },
   "firestore": {
