@@ -89,14 +89,15 @@ service cloud.firestore {
     }
     match /amc/{id} { allow read, write: if admin(); }
     match /assets/{id} {
-      allow read: if admin() || mine() || can('assets', resource.data.amc);
+      allow read: if admin() || mine() || can('assets', resource.data.amc) || can('newticket', resource.data.amc);
       allow create, delete: if admin();
       allow update: if admin() || (mine() && changes().hasOnly(['last']));
     }
     match /tickets/{id} {
       allow read: if admin() || mine() || can('tickets', resource.data.amc);
       allow create: if can('newticket', request.resource.data.amc)
-        && request.resource.data.keys().hasOnly(['subject','details','amc','client','email','status','created'])
+        && request.resource.data.keys().hasOnly(['subject','details','amc','client','email','status','created','asset','assetName'])
+        && get(/databases/$(database)/documents/assets/$(request.resource.data.asset)).data.amc == request.resource.data.amc
         && request.resource.data.email == me()
         && request.resource.data.status == 'Open'
         && request.resource.data.client == prof().labels[request.resource.data.amc];

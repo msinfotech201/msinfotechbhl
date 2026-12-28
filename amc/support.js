@@ -8,10 +8,17 @@ const fail=e=>alert('Error: '+e.message);
 let me,stops=[],data={};
 const names={assets:'Your assets',tickets:'Tickets',history:'Service history',payments:'Payments'};
 const line={assets:a=>`<b>${esc(a.name)}</b><small>S/N ${esc(a.serial)} · Last service: ${esc(a.last||'not yet')}</small>`,
- tickets:t=>`<b>${esc(t.subject)}</b><small>${esc(t.status)}${t.note?' · '+esc(t.note):''}</small>`,
+ tickets:t=>`<b>${esc(t.assetName||'')} ${esc(t.subject)}</b><small>${esc(t.status)}${t.note?' · '+esc(t.note):''}</small>`,
  history:h=>`<b>${esc(h.name)}</b><div>${esc(h.work)}</div><small>${esc(h.date)}</small>`,
  payments:p=>`<b>₹${esc(p.amount)}</b><small>${esc(p.date)} · ${esc(p.mode)}</small>`};
+function fill(){
+ const f=$('#f').elements,i=f.amc.value,old=f.asset.value;
+ f.asset.innerHTML='<option value="">Select asset</option>'+(data['assets'+i]||[]).map(a=>`<option value="${esc(a.id)}">${esc(a.name)} - S/N ${esc(a.serial)}${a.place?' - '+esc(a.place):''}</option>`).join('');
+ const want=old||new URLSearchParams(location.search).get('asset');
+ for(const a of data['assets'+i]||[])if(a.id===want||a.name+' '+(a.serial||'')===want)f.asset.value=a.id;
+}
 function draw(){
+ fill();
  $('#list').innerHTML=Object.keys(names).filter(k=>me.perms.includes(k)).map(k=>{
   const rows=me.amc.flatMap(i=>(data[k+i]||[]).map(x=>`<div class="row"><div>${line[k](x)}<small>${esc(me.labels[i])} - ${esc(me.sites[i])}</small></div></div>`));
   return `<h3>${names[k]}</h3>${rows.join('')||'Nothing yet.'}`}).join('');
@@ -25,14 +32,14 @@ onAuthStateChanged(auth,async u=>{
   me.email=u.email;$('#msg').textContent='Hello '+me.name;
   $('#f').hidden=!me.perms.includes('newticket');
   $('#f').elements.amc.innerHTML=me.amc.map(i=>`<option value="${esc(i)}">${esc(me.labels[i])} - ${esc(me.sites[i])}</option>`).join('');
-  const a=new URLSearchParams(location.search).get('asset');if(a)$('#f').elements.subject.value=a.slice(0,100);
+  $('#f').elements.amc.onchange=fill;
   draw();
-  for(const k of Object.keys(names))if(me.perms.includes(k))for(const i of me.amc)
-   stops.push(onSnapshot(query(collection(db,k),where('amc','==',i)),s=>{data[k+i]=s.docs.map(d=>d.data());draw()},fail));
+  for(const k of Object.keys(names))if(me.perms.includes(k)||(k==='assets'&&me.perms.includes('newticket')))for(const i of me.amc)
+   stops.push(onSnapshot(query(collection(db,k),where('amc','==',i)),s=>{data[k+i]=s.docs.map(d=>({id:d.id,...d.data()}));draw()},fail));
  }catch(e){fail(e)}
 });
 $('#auth').onclick=()=>signOut(auth).catch(fail);
 $('#f').onsubmit=async e=>{
  e.preventDefault();const f=e.target,v=Object.fromEntries(new FormData(f));
- try{await addDoc(collection(db,'tickets'),{...v,client:me.labels[v.amc],email:me.email,status:'Open',created:Date.now()});f.reset();alert('Ticket submitted')}catch(x){fail(x)}
+ try{await addDoc(collection(db,'tickets'),{...v,assetName:(data['assets'+v.amc]||[]).find(a=>a.id===v.asset).name,client:me.labels[v.amc],email:me.email,status:'Open',created:Date.now()});f.reset();alert('Ticket submitted')}catch(x){fail(x)}
 };

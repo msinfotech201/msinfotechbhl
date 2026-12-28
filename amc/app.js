@@ -15,14 +15,16 @@ const tag=(d,l)=>{const n=left(d);return `<div class="${n<0?'bad':n<=30?'warn':'
 const paid=c=>data.payments.filter(p=>p.amc===c.id).reduce((s,p)=>s+p.amount,0);
 const bal=c=>(Number(c.amount)||0)-paid(c);
 const assign=(k,x)=>`<select data-assign="${k}" data-id="${x.id}"><option value="">Select engineer</option>${data.engineers.map(g=>`<option value="${esc(g.id)}" ${g.id===x.eng?'selected':''}>${esc(g.name)}</option>`).join('')}</select>`;
-const pl=(t,id,l)=>`<a class="btn" target="_blank" href="print.html?type=${t}&id=${id}">${l}</a>`;
+const pl=(t,id,l)=>`<a class="btn" target="_blank" rel="opener" href="print.html?type=${t}&id=${id}">${l}</a>`;
 const wa=(c,m)=>c&&c.phone?`<a class="btn" target="_blank" rel="noopener" href="https://wa.me/${esc(c.phone.replace(/\D/g,'').replace(/^(\d{10})$/,'91$1'))}?text=${encodeURIComponent(m)}">WhatsApp</a>`:'';
 const b=(act,id,t)=>`<button data-act="${act}" data-id="${id}">${t}</button>`;
 const edit=(k,id)=>page===k?b('edit',id,'Edit'):'';
 const amcRow=c=>`<div class="row"><div><b>${esc(c.client)}</b><div>${esc(c.site)} · ₹${esc(c.amount)} · Started: ${esc(c.start)}</div>${tag(c.end,'Expiry')}<div>Received ₹${paid(c)} · Due ₹${bal(c)}</div></div><div>${pl('bill',c.id,'Bill')} ${pl('quote',c.id,'Quotation')} ${b('pay',c.id,'Add payment')} ${bal(c)>0?wa(c,`Hello ${c.client}, your AMC payment of ₹${bal(c)} is pending. - MSinfotech`).replace('>WhatsApp<','>Payment reminder<'):''} ${wa(c,`Hello ${c.client}, your AMC expires on ${c.end}. Please contact us to renew. - MSinfotech`)} ${b('renew',c.id,'Renew 1 year')} ${edit('amc',c.id)} ${b('delamc',c.id,'Delete')}</div></div>`;
-const assetRow=a=>{const c=data.amc.find(x=>x.id===a.amc);return `<div class="row"><div><b>${esc(a.name)}</b><div>${esc(c?.client||'AMC deleted')} · S/N ${esc(a.serial)}</div>${tag(due(a),'Service')}</div><div>${wa(c,`Hello ${c?.client}, ${a.name} is due for service on ${due(a)}. - MSinfotech`)} ${pl('qr',a.id,'QR')} ${assign('assets',a)} ${b('done',a.id,'Mark serviced')} ${edit('assets',a.id)} ${b('delassets',a.id,'Delete')}</div></div>`};
+const assetRow=a=>{const c=data.amc.find(x=>x.id===a.amc);return `<div class="row"><div><b>${esc(a.name)}</b><div>${esc(c?.client||'AMC deleted')} · S/N ${esc(a.serial)} · Location: ${esc([c?.site,a.place].filter(Boolean).join(', '))} · AMC ₹${esc(a.amount||0)}/year</div>${tag(due(a),'Service')}</div><div>${wa(c,`Hello ${c?.client}, ${a.name} is due for service on ${due(a)}. - MSinfotech`)} ${pl('qr',a.id,'QR')} ${assign('assets',a)} ${b('done',a.id,'Mark serviced')} ${edit('assets',a.id)} ${b('delassets',a.id,'Delete')}</div></div>`};
 
+const charge=id=>data.assets.filter(a=>a.amc===id).reduce((s,a)=>s+(Number(a.amount)||0),0);
 function draw(){
+ for(const c of data.amc){c.base??=c.amount;const s=charge(c.id);c.amount=s?s*(c.years||1):c.base}
  const q=$('#search').value.toLowerCase();
  const am=data.amc.filter(c=>(c.client+c.site+c.phone).toLowerCase().includes(q)).sort((a,z)=>a.end.localeCompare(z.end));
  const as=data.assets.filter(a=>(a.name+a.serial+(data.amc.find(c=>c.id===a.amc)?.client||'')).toLowerCase().includes(q)).sort((a,z)=>due(a).localeCompare(due(z)));
@@ -37,7 +39,8 @@ function draw(){
  const s=$('select[name=amc]');
  if(s){const v=s.value;s.innerHTML=data.amc.map(c=>`<option value="${c.id}">${esc(c.client)}</option>`).join('');if(v)s.value=v}
 }
-const ticketRow=t=>`<div class="row"><div><b>${esc(t.client)}: ${esc(t.subject)}</b><div>${esc(t.details)}</div><small>${esc(t.email)} · ${new Date(t.created).toLocaleString('en-IN')} · ${esc(t.status)}${t.note?' · Reply: '+esc(t.note):''}</small></div><div>${assign('tickets',t)} ${b('start',t.id,'Start work')} ${b('resolve',t.id,'Resolve')}</div></div>`;
+const assetInfo=t=>{const a=data.assets.find(x=>x.id===t.asset),c=data.amc.find(x=>x.id===t.amc);return a?`<div><b>Asset:</b> ${esc(a.name)} · S/N ${esc(a.serial)}<br><b>Location:</b> ${esc([c?.site,a.place].filter(Boolean).join(', '))}</div>`:''};
+const ticketRow=t=>`<div class="row"><div><b>${esc(t.client)}: ${esc(t.subject)}</b><div>${esc(t.details)}</div>${assetInfo(t)}<small>${esc(t.email)} · ${new Date(t.created).toLocaleString('en-IN')} · ${esc(t.status)}${t.note?' · Reply: '+esc(t.note):''}</small></div><div>${assign('tickets',t)} ${b('start',t.id,'Start work')} ${b('resolve',t.id,'Resolve')}</div></div>`;
 const box=document.body.appendChild(document.createElement('dialog'));
 function popup(){
  const seen=JSON.parse(sessionStorage.getItem('seen')||'[]'),open=data.tickets.filter(t=>t.status==='Open');
@@ -103,6 +106,7 @@ async function act(e){
   else if(act==='resolve'){const note=prompt('Write a reply for the client');if(!note)return;const t=data.tickets.find(x=>x.id===id);
    await log({amc:t.amc,asset:'',name:t.subject,client:t.client,eng:t.eng||'',work:note,part:prompt('Which part was replaced?')||''});
    await updateDoc(doc(db,'tickets',id),{status:'Resolved',note})}
+  else if(act==='renew'&&charge(id)){if(confirm(`Renew for 1 year at ₹${charge(id)}?`))await updateDoc(doc(db,'amc',id),{end:addM(c.end,12),years:(c.years||1)+1,fee:charge(id)})}
   else if(act==='renew'){const fee=prompt('1-year renewal amount ₹',c.fee||c.amount||0);if(fee!==null)await updateDoc(doc(db,'amc',id),{end:addM(c.end,12),fee:Number(fee)||0,amount:(Number(c.amount)||0)+(Number(fee)||0)})}
   else if(act==='users'){const u=prompt('Client user Gmail (comma separated)',c.users||'');if(u===null)return;
    await unlink(id,c.users);

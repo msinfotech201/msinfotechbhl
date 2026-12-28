@@ -25,7 +25,7 @@
   --font-body: "Inter", "Segoe UI", sans-serif;
 
   --radius: 8px;
-  --container: 1180px;
+  --container:min(1600px,96vw);
 }
 
 *, *::before, *::after{ box-sizing:border-box; }

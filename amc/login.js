@@ -7,7 +7,9 @@ const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),$
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const fail=e=>alert('Error: '+e.message);
 import {role,home,DOMAIN} from "./role.js";
-let resolver,busy=false;
+let resolver,busy=false,fresh=false;
+sessionStorage.removeItem('amcOk');
+const gp=new GoogleAuthProvider();gp.setCustomParameters({prompt:'select_account'});
 const say=t=>$('#msg').textContent=t;
 const code=()=>$('#code').value.trim();
 const step=t=>{$('#start').hidden=true;$('#otp').hidden=false;$('#code').focus();say(t)};
@@ -17,18 +19,19 @@ function go(r){
 }
 onAuthStateChanged(auth,async u=>{
  if(!u||busy)return;
+ if(!fresh)return signOut(auth);
  try{
   const r=await role(u);
-  if(!r){say('This login has no access. Please contact MSinfotech.');return signOut(auth)}
-  go(r);
+  if(!r){say((u.email.endsWith(DOMAIN)?'This user':u.email)+' has no access. Wrong login. Please contact MSinfotech.');return signOut(auth)}
+  sessionStorage.setItem('amcOk','1');go(r);
  }catch(e){fail(e)}
 });
 function problem(e){
  if(e.code==='auth/multi-factor-auth-required'){resolver=getMultiFactorResolver(auth,e);return step('Enter the 6-digit code from your authenticator app.')}
  say(e.code==='auth/invalid-credential'?'Wrong user name or password.':e.message);
 }
-$('#go').onclick=()=>signInWithPopup(auth,new GoogleAuthProvider()).catch(problem);
-$('#pw').onsubmit=e=>{e.preventDefault();signInWithEmailAndPassword(auth,$('#user').value.trim().toLowerCase()+DOMAIN,$('#pass').value).catch(problem)};
+$('#go').onclick=()=>(fresh=true,say(''),signInWithPopup(auth,gp).catch(problem));
+$('#pw').onsubmit=e=>{e.preventDefault();fresh=true;say('');signInWithEmailAndPassword(auth,$('#user').value.trim().toLowerCase()+DOMAIN,$('#pass').value).catch(problem)};
 $('#otp').onsubmit=async e=>{
  e.preventDefault();busy=true;
  try{
