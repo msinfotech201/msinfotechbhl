@@ -34,11 +34,11 @@ onAuthStateChanged(auth,async u=>{
    $('#doc').innerHTML=head('Service report')+table([['Client',d.client],['Asset / problem',d.name],['Service date',d.date],['Work done',d.work],['Part replaced',d.part||'-'],['Engineer',d.eng?(await get('engineers',d.eng))?.name||d.eng:'-']])+'<p>Client signature:</p><canvas width="400" height="140"></canvas>';
    sign();
   }else if(type==='quote'){
-   $('#doc').innerHTML=head('AMC renewal quotation')+table([['Client',d.client],['Site',d.site],['Current expiry',d.end],['Monthly amount','₹'+total],['12 months','₹'+total*12]])+'<h3>Asset wise charge per month</h3>'+list(items)+'<p>Authorised signature: ______________</p>';
+   $('#doc').innerHTML=head('AMC renewal quotation')+table([['Client',d.client],['Site',d.site],['Current expiry',d.end],['Yearly amount (12 months)','₹'+total],['Monthly amount','₹'+Math.round(total/12*100)/100]])+'<h3>Asset wise charge per year</h3>'+list(items)+'<p>Authorised signature: ______________</p>';
   }else{
    const l=ledger({...d,id},items,await all('extras'),await all('payments'));
    $('#doc').innerHTML=head('Monthly AMC bill')+table([['Client',d.client],['Site',d.site],['Bill date',l.billDate]])
-    +'<h3>AMC assets</h3>'+list(l.items)+(l.extra.length?'<h3>Extra service (non-AMC)</h3>'+table(l.extra.map(x=>[esc(x.desc+' '+x.date),'₹'+x.amount])):'')
+    +'<h3>AMC assets (yearly charge; billed 1/12 every month)</h3>'+list(l.items)+(l.extra.length?'<h3>Extra service (non-AMC)</h3>'+table(l.extra.map(x=>[esc(x.desc+' '+x.date),'₹'+x.amount])):'')
     +'<h3>Summary</h3>'+table([['AMC this month','₹'+l.month],['Extra service','₹'+l.extraSum],['Previous balance','₹'+l.previous],['Paid this month','₹'+l.received],['Balance payable','₹'+l.due]])+'<p>Authorised signature: ______________</p>';
   }
  }catch(e){fail(e)}

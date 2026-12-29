@@ -5,7 +5,7 @@ import {firebaseConfig} from "./config.js";
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),$=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const fail=e=>alert('Error: '+e.message);
-let me,stops=[],data={};
+let me,stops=[],data={},tab;
 const names={assets:'Your assets',tickets:'Tickets',history:'Service history',payments:'Payments'};
 const line={assets:a=>`<b>${esc(a.name)}</b><small>S/N ${esc(a.serial)} · Last service: ${esc(a.last||'not yet')}</small>`,
  tickets:t=>`<b>${esc(t.assetName||'')} ${esc(t.subject)}</b><small>${esc(t.place||'')}</small><small>${t.status==='Resolved'?'Closed':t.status==='In progress'?'Work in progress':'Open'}${t.note?' · '+esc(t.note):''}</small>`,
@@ -22,18 +22,21 @@ function fill(){
 }
 function draw(){
  fill();
- $('#list').innerHTML=Object.keys(names).filter(k=>me.perms.includes(k)).map(k=>{
+ const tabs=[...(me.perms.includes('newticket')?['new']:[]),...Object.keys(names).filter(k=>me.perms.includes(k))];
+ if(!tabs.includes(tab))tab=tabs[0];
+ $('#tabs').innerHTML=tabs.map(k=>`<a href="#" data-tab="${k}" class="${k===tab?'on':''}">${k==='new'?'Raise ticket':names[k]}</a>`).join('');
+ $('#f').hidden=tab!=='new';
+ $('#list').innerHTML=tabs.filter(k=>k===tab&&k!=='new').map(k=>{
   const rows=me.amc.flatMap(i=>(data[k+i]||[]).map(x=>`<div class="row"><div>${line[k](x)}<small>${esc(me.labels[i])} - ${esc(me.sites[i])}</small></div></div>`));
   return `<h3>${names[k]}</h3>${rows.join('')||(k==='assets'?'No assets are linked to your location yet. Please contact MSinfotech.':'Nothing yet.')}`}).join('');
 }
 onAuthStateChanged(auth,async u=>{
- stops.splice(0).forEach(s=>s());data={};$('#list').innerHTML='';$('#f').hidden=true;
+ stops.splice(0).forEach(s=>s());data={};tab=undefined;$('#list').innerHTML='';$('#tabs').innerHTML='';$('#f').hidden=true;
  if(!u)return;
  try{
   me=(await getDoc(doc(db,'users',u.email))).data();
   if(!me||!me.active||me.role!=='client')return;
   me.email=u.email;$('#msg').textContent='Hello '+me.name;
-  $('#f').hidden=!me.perms.includes('newticket');
   $('#f').elements.amc.innerHTML=me.amc.map(i=>`<option value="${esc(i)}">${esc(me.labels[i])} - ${esc(me.sites[i])}</option>`).join('');
   $('#f').elements.amc.onchange=fill;$('#f').elements.asset.onchange=showSpot;
   draw();
@@ -41,6 +44,7 @@ onAuthStateChanged(auth,async u=>{
    stops.push(onSnapshot(query(collection(db,k),where('amc','==',i)),s=>{data[k+i]=s.docs.map(d=>({id:d.id,...d.data()}));draw()},fail));
  }catch(e){fail(e)}
 });
+$('#tabs').onclick=e=>{const k=e.target.dataset.tab;if(!k)return;e.preventDefault();tab=k;draw()};
 $('#auth').onclick=()=>signOut(auth).catch(fail);
 $('#f').onsubmit=async e=>{
  e.preventDefault();const f=e.target,v=Object.fromEntries(new FormData(f));

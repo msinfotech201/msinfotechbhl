@@ -5,7 +5,7 @@ import {firebaseConfig} from "./config.js";
 import {ledger,today} from "./billing.js";
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),$=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const fail=e=>alert('Error: '+e.message),rs=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+const fail=e=>alert('Error: '+e.message),rs=n=>'₹'+(Math.round(n*100)/100).toLocaleString('en-IN');
 const keys=['amc','assets','extras','payments','tickets','users'];
 let d={},got=new Set(),stops=[],openBefore=null;
 function heal(){
@@ -25,12 +25,12 @@ function draw(){
  const bars=(title,list)=>{const n={};for(const k of list)n[k]=(n[k]||0)+1;const top=Math.max(1,...Object.values(n));return `<div class="panel"><h3>${title}</h3>${Object.entries(n).sort((a,z)=>z[1]-a[1]).slice(0,10).map(([k,v])=>`<div class="bar"><span>${esc(k)}</span><span><i style="width:${v/top*100}%"></i></span><b>${v}</b></div>`).join('')||'No data yet.'}</div>`};
  const latest=[...d.tickets].sort((a,z)=>z.created-a.created).slice(0,5).map(t=>`<tr><td>${esc(t.client)}</td><td>${esc(t.assetName||'-')}<small>${esc(t.place||'')}</small></td><td>${esc(t.subject)}</td><td>${t.status==='Resolved'?'Closed':t.status==='In progress'?'Work in progress':'Open'}</td></tr>`).join('');
  const card=({c,l})=>{
-  const asRows=l.assets.map(a=>`<p>${esc(a.name)} · ${esc(a.serial)}: <b>${rs(a.amount||0)}</b>/month <button data-a="charge" data-id="${a.id}">Change charge</button></p>`).join('')||'<p>No assets added.</p>';
+  const asRows=l.assets.map(a=>`<p>${esc(a.name)} · ${esc(a.serial)}: <b>${rs(a.amount||0)}</b>/year <button data-a="charge" data-id="${a.id}">Change charge</button></p>`).join('')||'<p>No assets added.</p>';
   const msg=`Hello ${c.client}, your MSinfotech AMC payment is ${rs(l.due)} (this month ${rs(l.month)}, extra service ${rs(l.extraSum)}, previous ${rs(l.previous)}). Bill date: ${l.billDate}.`;
   const phone=String(c.phone||'').replace(/\D/g,'').replace(/^(\d{10})$/,'91$1');
   const b=(a,t)=>`<button data-a="${a}" data-id="${c.id}">${t}</button>`;
   return `<section class="card2"><h3>${esc(c.client)}</h3><small>${esc(c.site)}</small>
-  <div class="stats">${tile('Monthly AMC',rs(l.monthly))}${tile('12 months AMC',rs(l.monthly*12))}${tile('Extra this month',rs(l.extraSum))}${tile('Previous balance',rs(l.previous))}${tile('Paid this month',rs(l.received),'green')}${tile('Balance due',rs(l.due),l.due>0?'red':'green')}</div>
+  <div class="stats">${tile('Monthly AMC',rs(l.monthly))}${tile('12 months AMC',rs(l.yearly))}${tile('Extra this month',rs(l.extraSum))}${tile('Previous balance',rs(l.previous))}${tile('Paid this month',rs(l.received),'green')}${tile('Balance due',rs(l.due),l.due>0?'red':'green')}</div>
   <p>${l.month?'Bill date':'Next bill date'}: <b>${l.billDate}</b> · AMC expiry: ${esc(c.end)}</p>
   ${asRows}
   <p class="${l.pmDue?'bad':'ok'}">${l.pmDue?'Preventive maintenance due this month':'Preventive maintenance done'+(c.pmLast?' on '+esc(c.pmLast):'')}</p>
@@ -52,7 +52,7 @@ $('#list').onclick=async e=>{
    await addDoc(collection(db,'history'),{amc:id,asset:'',name:'Preventive maintenance (all assets)',client:c.client,eng:'',work:prompt('Notes','All assets checked')||'Done',part:'',date,at:Date.now()});
    await updateDoc(doc(db,'amc',id),{pmLast:date})}
   else if(a==='extra'){form.reset();form.dataset.amc=id;$('#who').textContent=c.client;box.showModal()}
-  else if(a==='charge'){const x=d.assets.find(y=>y.id===id),v=prompt(`Monthly AMC charge ₹ for ${x.name}`,x.amount||0);
+  else if(a==='charge'){const x=d.assets.find(y=>y.id===id),v=prompt(`Yearly AMC charge ₹ for ${x.name}`,x.amount||0);
    if(v===null||v.trim()===''||!(Number(v)>=0))return;await updateDoc(doc(db,'assets',id),{amount:Number(v)})}
  }catch(x){fail(x)}
 };
