@@ -44,7 +44,7 @@ const STAGES={'Open':'Open','In progress':'Work in progress','Resolved':'Closed'
 let tab='Open';
 const ticketList=q=>{const all=data.tickets.filter(t=>(t.client+t.subject+t.assetName).toLowerCase().includes(q)).sort((a,z)=>z.created-a.created);
  return `<p>${Object.entries(STAGES).map(([k,v])=>`<button class="${k===tab?'primary':''}" data-tab="${k}">${v} (${all.filter(t=>t.status===k).length})</button>`).join(' ')}</p>`+(all.filter(t=>t.status===tab).map(ticketRow).join('')||'No tickets.')};
-const ticketRow=t=>`<div class="row"><div><b>${esc(t.client)}: ${esc(t.subject)}</b><div>${esc(t.details)}</div>${assetInfo(t)}<small>${esc(t.email)} · ${new Date(t.created).toLocaleString('en-IN')} · ${STAGES[t.status]}${t.note?' · Work done: '+esc(t.note):''}</small></div><div>${t.status==='Resolved'?'':`${assign('tickets',t)} ${t.status==='Open'?b('start',t.id,'Start work'):''} ${b('resolve',t.id,'Close ticket')}`}</div></div>`;
+const ticketRow=t=>`<div class="row"><div><b>${esc(t.client)}: ${esc(t.subject)}</b><div>${esc(t.details)}</div>${assetInfo(t)}<small>${esc(t.email)} · ${new Date(t.created).toLocaleString('en-IN')} · ${STAGES[t.status]}${t.note?' · Work done: '+esc(t.note):''}</small></div><div>${t.status==='Resolved'?'':`${assign('tickets',t)} ${t.status==='Open'?b('start',t.id,'Start work'):''} ${b('resolve',t.id,'Close ticket')}`} ${b('deltickets',t.id,'Delete')}</div></div>`;
 const box=document.body.appendChild(document.createElement('dialog'));
 function popup(){
  const seen=JSON.parse(sessionStorage.getItem('seen')||'[]'),open=data.tickets.filter(t=>t.status==='Open');
@@ -63,7 +63,7 @@ onAuthStateChanged(auth,u=>{
  stops.forEach(f=>f());stops=[];data.amc=[];data.assets=[];data.tickets=[];data.engineers=[];data.history=[];data.payments=[];
  $('#auth').textContent=u?'Logout':'Sign in with Google';
  if(!u){$('#list').textContent='Please sign in.';return}
- stops=['amc','assets','tickets','engineers','history','payments'].map(k=>onSnapshot(collection(db,k),s=>{data[k]=s.docs.map(d=>({id:d.id,...d.data()}));draw();if(k==='tickets')popup()},e=>{$('#list').textContent=e.code==='permission-denied'?'Permission denied. Publish the new firestore.rules in Firebase Console, then reload this page.':'Could not load data: '+e.message}));
+ stops=['amc','assets','tickets','engineers','history','payments'].map(k=>onSnapshot(collection(db,k),s=>{data[k]=s.docs.map(d=>({id:d.id,...d.data()}));draw();if(k==='tickets')popup()},e=>{if(e.code==='permission-denied'&&auth.currentUser?.providerData[0]?.providerId==='password')return;$('#list').textContent=e.code==='permission-denied'?'Permission denied. Publish the new firestore.rules in Firebase Console, then reload this page.':'Could not load data: '+e.message}));
 });
 $('#auth').onclick=()=>window.Notification?.requestPermission()&&0||(auth.currentUser?signOut(auth):signInWithPopup(auth,new GoogleAuthProvider())).catch(fail);
 $('#search').oninput=()=>auth.currentUser&&draw();

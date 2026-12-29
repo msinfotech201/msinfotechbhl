@@ -25,4 +25,4 @@ $('#print').onclick=()=>window.print();
 // =, +, -, @ se shuru text ko Excel formula na samjhe
 $('#csv').onclick=()=>save('\ufeff'+rows.map(r=>r.map(v=>`"${String(v??'').replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')}"`).join(',')).join('\r\n'),`report-${month.value}.csv`,'text/csv');
 $('#auth').onclick=()=>signOut(auth).catch(fail);
-onAuthStateChanged(auth,async u=>{if(!u)return;try{const k=['amc','tickets','history','payments','extras'];const v=await Promise.all(k.map(all));d=Object.fromEntries(k.map((n,i)=>[n,v[i]]));draw()}catch(e){fail(e)}});
+onAuthStateChanged(auth,async u=>{if(!u)return;try{const k=['amc','tickets','history','payments','extras'];const v=await Promise.all(k.map(c=>all(c).catch(()=>[])));d=Object.fromEntries(k.map((n,i)=>[n,v[i]]));draw()}catch(e){fail(e)}});

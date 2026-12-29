@@ -19,3 +19,21 @@ export function ledger(c,assets,extras,payments){
  return {items,extra,month:r2(month),extraSum,previous:r2(previous),received,due:r2(previous+month+extraSum-received),billDate,
   monthly:r2(sum(as)/12),yearly:sum(as),assets:as,pmDue:active&&(c.pmLast||'').slice(0,7)!==cur};
 }
+
+// Mahine-wise hisab: jama payment sabse purane baaki mahine me pehle lagti hai
+export function monthly(c,assets,extras,payments){
+ const cur=today().slice(0,7),mine=a=>a.filter(x=>x.amc===c.id),as=mine(assets),ex=mine(extras);
+ const bill={},add=(m,k,v)=>{(bill[m]??={amc:0,extra:0})[k]+=v};
+ let [y,n]=c.start.slice(0,7).split('-').map(Number);
+ for(;;){
+  const m=`${y}-${String(n).padStart(2,'0')}`,d=m+'-01';
+  if(m>cur||d>=c.end)break;
+  if(d>=c.start)add(m,'amc',sum(as.filter(a=>(a.from||c.start)<=d))/12);
+  if(++n>12){n=1;y++}
+ }
+ for(const x of ex)add(x.date.slice(0,7),'extra',Number(x.amount)||0);
+ const r=v=>Math.round(v*100)/100;
+ let left=sum(mine(payments));
+ const rows=Object.keys(bill).sort().map(m=>{const {amc,extra}=bill[m],total=r(amc+extra),paid=r(Math.min(left,total));left=r(left-paid);return {m,amc:r(amc),extra,total,paid,due:r(total-paid)}});
+ return {rows,advance:left};
+}

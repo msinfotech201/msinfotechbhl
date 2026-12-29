@@ -41,7 +41,7 @@ function draw(){
 }
 onAuthStateChanged(auth,u=>{
  stops.splice(0).forEach(f=>f());got.clear();if(!u)return;
- for(const k of keys)stops.push(onSnapshot(collection(db,k),s=>{d[k]=s.docs.map(x=>({id:x.id,...x.data()}));got.add(k);draw()},e=>$('#list').textContent=e.code==='permission-denied'?'Permission denied. Publish the new firestore.rules in Firebase Console.':e.message));
+ for(const k of keys)stops.push(onSnapshot(collection(db,k),s=>{d[k]=s.docs.map(x=>({id:x.id,...x.data()}));got.add(k);draw()},e=>{d[k]=[];got.add(k);if(k==='amc')$('#list').textContent=e.code==='permission-denied'?'Permission denied. Publish the new firestore.rules in Firebase Console.':e.message;else draw()}));
 });
 $('#list').onclick=async e=>{
  const {a,id}=e.target.dataset;if(!a)return;

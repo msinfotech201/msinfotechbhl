@@ -13,6 +13,10 @@ export async function role(u){
  if(by==='google.com')return SUPER.includes(m)?'admin':null;
  if(by!=='password'||!m.endsWith(DOMAIN))return null;
  const p=(await getDoc(doc(db,'users',m))).data();
- return p?.active&&p.role!=='admin'?p.role:null;
+ if(!p?.active)return null;
+ if(p.role==='staff'){perms=p.perms||[];home.staff=Object.keys(PAGES).find(f=>perms.includes(PAGES[f]));return home.staff?'staff':null}
+ return p.role;
 }
+export let perms=[];
+export const PAGES={'index.html':'dashboard','amc.html':'amc_view','assets.html':'assets_view','tickets.html':'tickets_view','reports.html':'reports_view','history.html':'reports_view','payments.html':'reports_view'};
 export const home={admin:'index.html',engineer:'engineer.html',client:'support.html'};

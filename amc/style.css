@@ -32,3 +32,11 @@ dialog{width:min(620px,94vw);border:0;border-radius:16px;box-shadow:0 20px 60px 
 .card form{grid-template-columns:1fr;border:0;box-shadow:none;padding:0}.card .primary,.card form>button{justify-self:start}
 .card>#start>button,.card a{background:none;border:0;color:#1D4ED8;padding:6px 0;cursor:pointer;text-decoration:underline;display:block}
 @media print{header,nav,form,.noprint{display:none!important}}
+main{max-width:none;padding:18px 24px 40px}
+body[data-page=tickets] #list{background:#fff;border:1px solid #E3E8F0;border-radius:16px;box-shadow:0 4px 16px #0b1b330f;padding:18px}
+body.no-billing [data-a=pm],body.no-billing [data-a=extra],body.no-billing [data-a=delx],body.no-assets_edit [data-a=charge]{display:none!important}
+body.no-assets_edit [data-act=delassets],body.no-assets_edit[data-page=assets] :is(#f,[data-act=edit]){display:none!important}
+body.no-amc_edit [data-act=delamc],body.no-amc_edit [data-act=renew],body.no-amc_edit[data-page=amc] :is(#f,[data-act=edit]){display:none!important}
+body.no-tickets_edit :is([data-assign],[data-act=start],[data-act=resolve],[data-act=deltickets]){display:none!important}
+body.no-billing [data-act=delpayments]{display:none!important}
+body.no-billing [data-del]{display:none!important}

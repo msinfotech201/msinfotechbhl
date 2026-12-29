@@ -10,11 +10,17 @@ const fail=e=>alert('Error: '+e.message);
 const PERMS={assets:'View assets',tickets:'View tickets',newticket:'Raise tickets',history:'Service history',payments:'View payments'};
 let users=[],amcs=[],old=null;
 const f=$('#f'),maker=getAuth(initializeApp(firebaseConfig,'maker'));
-$('#perms').innerHTML=Object.entries(PERMS).map(([k,v])=>`<label class="chk"><input type="checkbox" name="perms" value="${k}" ${k!=='payments'?'checked':''}>${v}</label>`).join('');
-const show=()=>$('#client').hidden=f.elements.role.value!=='client';
+const STAFF={dashboard:'Dashboard and billing: view',billing:'Add payment, extra service, maintenance',amc_view:'AMC: view',amc_edit:'AMC: add, edit, delete',assets_view:'Assets: view',assets_edit:'Assets: add, edit, delete',tickets_view:'Tickets: view',tickets_edit:'Tickets: assign, close, delete',reports_view:'Reports, history, payments: view'};
+let shown='';
+const show=()=>{
+ const r=f.elements.role.value;
+ $('#client').hidden=r!=='client'&&r!=='staff';$('#locbox').hidden=r!=='client';
+ if(r!==shown){shown=r;$('#perms').innerHTML=Object.entries(r==='staff'?STAFF:PERMS).map(([k,v])=>`<label class="chk"><input type="checkbox" name="perms" value="${k}" ${r==='client'&&k!=='payments'?'checked':''}>${v}</label>`).join('')}
+};
+show();
 f.elements.role.onchange=show;
 function draw(){
- $('#list').innerHTML=users.map(u=>`<div class="row"><div><b>${esc(u.name)}</b> <span class="tag">${esc(u.role)}${u.active?'':' (disabled)'}</span><div>${esc(u.id.replace(DOMAIN,''))}</div><small>${esc((u.amc||[]).map(i=>u.labels?.[i]+' - '+u.sites?.[i]).join(', '))}</small><small>${esc((u.perms||[]).map(p=>PERMS[p]).join(', '))}</small></div><div><button data-a="edit" data-id="${esc(u.id)}">Edit</button> <button data-a="del" data-id="${esc(u.id)}">Delete</button></div></div>`).join('')||'No users yet.';
+ $('#list').innerHTML=users.map(u=>`<div class="row"><div><b>${esc(u.name)}</b> <span class="tag">${esc(u.role)}${u.active?'':' (disabled)'}</span><div>${esc(u.id.replace(DOMAIN,''))}</div><small>${esc((u.amc||[]).map(i=>u.labels?.[i]+' - '+u.sites?.[i]).join(', '))}</small><small>${esc((u.perms||[]).map(p=>PERMS[p]||STAFF[p]).join(', '))}</small></div><div><button data-a="edit" data-id="${esc(u.id)}">Edit</button> <button data-a="del" data-id="${esc(u.id)}">Delete</button></div></div>`).join('')||'No users yet.';
 }
 const stops=[];
 onAuthStateChanged(auth,u=>{
@@ -31,14 +37,16 @@ f.onsubmit=async e=>{
  e.preventDefault();
  const v=new FormData(f),email=v.get('username').toLowerCase().trim()+DOMAIN,isNew=!f.elements.username.readOnly,pass=v.get('password'),r=v.get('role'),ids=r==='client'?v.getAll('amc'):[];
  if(r==='client'&&!ids.length)return alert('Select at least one location');
+ const chosen=v.getAll('perms'),need={billing:'dashboard',amc_edit:'amc_view',assets_edit:'assets_view',tickets_edit:'tickets_view'};
+ if(r==='staff'){for(const [a,b] of Object.entries(need))if(chosen.includes(a)&&!chosen.includes(b))chosen.push(b);if(!chosen.some(x=>x!=='billing'))return alert('Select at least one permission')}
  const pick=k=>Object.fromEntries(ids.map(i=>[i,amcs.find(a=>a.id===i)?.[k]||'']));
  if(isNew&&(users.some(u=>u.id===email)||pass.length<8))return alert('Choose a new user name and a password of 8 or more characters');
  try{
   if(isNew){await createUserWithEmailAndPassword(maker,email,pass);await signOut(maker)}
-  await setDoc(doc(db,'users',email),{name:v.get('name'),role:r,active:v.has('active'),amc:ids,labels:pick('client'),sites:pick('site'),perms:r==='client'?v.getAll('perms'):[]});
+  await setDoc(doc(db,'users',email),{name:v.get('name'),role:r,active:v.has('active'),amc:ids,labels:pick('client'),sites:pick('site'),perms:r==='client'||r==='staff'?chosen:[]});
   if(r==='engineer'&&v.has('active'))await setDoc(doc(db,'engineers',email),{name:v.get('name')});
   else await deleteDoc(doc(db,'engineers',email));
-  f.reset();f.elements.username.readOnly=false;f.elements.password.disabled=false;show();
+  f.reset();f.elements.username.readOnly=false;f.elements.password.disabled=false;shown='';show();
  }catch(x){fail(x)}
 };
 $('#list').onclick=async e=>{
@@ -46,18 +54,8 @@ $('#list').onclick=async e=>{
  const u=users.find(x=>x.id===id);
  if(a==='del'){if(confirm('Delete '+id+'?'))try{await deleteDoc(doc(db,'users',id));await deleteDoc(doc(db,'engineers',id))}catch(x){fail(x)}return}
  f.reset();f.elements.name.value=u.name;f.elements.username.value=id.replace(DOMAIN,'');f.elements.username.readOnly=true;f.elements.password.disabled=true;f.elements.role.value=u.role;f.elements.active.checked=u.active;
+ shown='';show();
  for(const c of f.querySelectorAll('[name=amc]'))c.checked=u.amc.includes(c.value);
  for(const c of f.querySelectorAll('[name=perms]'))c.checked=u.perms.includes(c.value);
  show();f.scrollIntoView();
 };
-const t=new Date().toLocaleDateString('en-CA'),next=new Date(Date.now()+365*864e5).toLocaleDateString('en-CA');
-const DEMO=[];
-for(const [n,site] of [[1,'Bhilwara office'],[2,'Chittorgarh branch']]){
- const id='demo-amc-'+n,client='Demo School '+n;
- DEMO.push(['amc',id,{client,site,phone:'',start:t,end:next,amount:12000}]);
- for(const [k,name] of [['a','Computer'],['b','Printer']])DEMO.push(['assets',`demo-asset-${n}${k}`,{amc:id,client,site,name:`Demo ${name} ${n}`,serial:`DEMO-${n}${k}`,first:t,every:3}]);
- DEMO.push(['tickets','demo-ticket-'+n,{amc:id,client,subject:'Demo: printer not printing',details:'This is a demo entry',email:'demo@example.com',status:'Open',created:Date.now()}]);
- DEMO.push(['history','demo-history-'+n,{amc:id,client,asset:'demo-asset-'+n+'a',name:'Demo Computer '+n,work:'Demo service',part:'',eng:'',date:t,at:Date.now()}]);
-}
-$('#demo').onclick=()=>Promise.all(DEMO.map(([c,i,d])=>setDoc(doc(db,c,i),d))).then(()=>alert('Demo entries added'),fail);
-$('#undemo').onclick=()=>confirm('Remove all demo entries?')&&Promise.all(DEMO.map(([c,i])=>deleteDoc(doc(db,c,i)))).then(()=>alert('Demo entries removed'),fail);
