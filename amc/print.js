@@ -1,6 +1,7 @@
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {getFirestore,collection,addDoc,doc,getDoc,getDocs,query,where,onSnapshot} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {ledger} from "./billing.js";
 import {firebaseConfig} from "./config.js";
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),$=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -21,12 +22,10 @@ onAuthStateChanged(auth,async u=>{
  try{
   const d=await get(type==='report'?'history':type==='qr'?'assets':'amc',id);
   if(!d)return $('#doc').textContent='Record not found.';
-  let items=[],total=0;
-  if(type!=='qr'&&type!=='report'){
-   items=(await getDocs(query(collection(db,'assets'),where('amc','==',id)))).docs.map(x=>x.data());
-   total=items.reduce((s,a)=>s+(Number(a.amount)||0),0);
-  }
-  const list=()=>total?'<h3>Asset wise AMC charge (per year)</h3>'+table(items.map(a=>[esc(a.name+' '+(a.serial||'')),'₹'+(a.amount||0)])):'';
+  const all=async c=>(await getDocs(query(collection(db,c),where('amc','==',id)))).docs.map(x=>x.data());
+  const items=type==='quote'||type==='bill'?await all('assets'):[];
+  const total=items.reduce((s,a)=>s+(Number(a.amount)||0),0);
+  const list=a=>table(a.map(x=>[esc(x.name+' '+(x.serial||'')),'₹'+(x.amount||0)]));
   const head=t=>`<h2>MSinfotech</h2><h3>${t}</h3><p>Date: ${new Date().toLocaleDateString('en-IN')}</p>`;
   if(type==='qr'){
    $('#doc').innerHTML=`<b>MSinfotech Support</b><div id="qr"></div><p>${esc(d.name)} · ${esc(d.serial)}<br>Scan to report a problem</p>`;
@@ -35,12 +34,12 @@ onAuthStateChanged(auth,async u=>{
    $('#doc').innerHTML=head('Service report')+table([['Client',d.client],['Asset / problem',d.name],['Service date',d.date],['Work done',d.work],['Part replaced',d.part||'-'],['Engineer',d.eng?(await get('engineers',d.eng))?.name||d.eng:'-']])+'<p>Client signature:</p><canvas width="400" height="140"></canvas>';
    sign();
   }else if(type==='quote'){
-   const fee=total||d.fee||d.amount||0;
-   $('#doc').innerHTML=head('AMC renewal quotation')+table([['Client',d.client],['Site',d.site],['Current expiry',d.end],['Period','12 months'],['Amount','₹'+fee]])+list()+'<p>Authorised signature: ______________</p>';
+   $('#doc').innerHTML=head('AMC renewal quotation')+table([['Client',d.client],['Site',d.site],['Current expiry',d.end],['Monthly amount','₹'+total],['12 months','₹'+total*12]])+'<h3>Asset wise charge per month</h3>'+list(items)+'<p>Authorised signature: ______________</p>';
   }else{
-   const got=(await getDocs(query(collection(db,'payments'),where('amc','==',id)))).docs.reduce((s,x)=>s+x.data().amount,0);
-   const bill=total?total*(d.years||1):(d.amount||0);
-   $('#doc').innerHTML=head('AMC payment bill')+table([['Client',d.client],['Site',d.site],['AMC',d.start+' to '+d.end],['Total','₹'+bill],['Received','₹'+got],['Due','₹'+(bill-got)]])+list()+'<p>Authorised signature: ______________</p>';
+   const l=ledger({...d,id},items,await all('extras'),await all('payments'));
+   $('#doc').innerHTML=head('Monthly AMC bill')+table([['Client',d.client],['Site',d.site],['Payment due date',l.dueDate]])
+    +'<h3>AMC assets</h3>'+list(l.items)+(l.extra.length?'<h3>Extra service (non-AMC)</h3>'+table(l.extra.map(x=>[esc(x.desc+' '+x.date),'₹'+x.amount])):'')
+    +'<h3>Summary</h3>'+table([['AMC this month','₹'+l.month],['Extra service','₹'+l.extraSum],['Previous balance after all payments','₹'+l.previous],['Total payable','₹'+l.due]])+'<p>Authorised signature: ______________</p>';
   }
  }catch(e){fail(e)}
 });

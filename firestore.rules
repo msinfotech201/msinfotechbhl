@@ -82,6 +82,10 @@ service cloud.firestore {
       allow read: if admin() || can('payments', resource.data.amc);
       allow write: if admin();
     }
+    match /extras/{id} {
+      allow read: if admin() || can('payments', resource.data.amc);
+      allow write: if admin();
+    }
     match /history/{id} {
       allow read: if admin() || mine() || can('history', resource.data.amc);
       allow create: if admin() || (engineer() && request.resource.data.eng == me());

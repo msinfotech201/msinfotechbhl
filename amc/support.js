@@ -21,7 +21,7 @@ function draw(){
  fill();
  $('#list').innerHTML=Object.keys(names).filter(k=>me.perms.includes(k)).map(k=>{
   const rows=me.amc.flatMap(i=>(data[k+i]||[]).map(x=>`<div class="row"><div>${line[k](x)}<small>${esc(me.labels[i])} - ${esc(me.sites[i])}</small></div></div>`));
-  return `<h3>${names[k]}</h3>${rows.join('')||'Nothing yet.'}`}).join('');
+  return `<h3>${names[k]}</h3>${rows.join('')||(k==='assets'?'No assets are linked to your location yet. Please contact MSinfotech.':'Nothing yet.')}`}).join('');
 }
 onAuthStateChanged(auth,async u=>{
  stops.splice(0).forEach(s=>s());data={};$('#list').innerHTML='';$('#f').hidden=true;

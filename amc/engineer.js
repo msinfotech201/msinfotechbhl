@@ -10,7 +10,8 @@ const day=()=>new Date().toLocaleDateString('en-CA');
 function draw(){
  const row=(k,x,h)=>`<div class="row"><div>${h}</div><button data-k="${k}" data-id="${x.id}">Done</button></div>`;
  $('#list').innerHTML='<h3>My tickets</h3>'+(data.tickets.filter(t=>t.status!=='Resolved').map(t=>row('tickets',t,`<b>${esc(t.client)}: ${esc(t.subject)}</b><div>${esc(t.details)}</div><small>${esc(t.site)}</small>`)).join('')||'No tickets.')
- +'<h3>My service jobs</h3>'+(data.assets.map(a=>row('assets',a,`<b>${esc(a.client)}: ${esc(a.name)}</b><small>${esc(a.site)} · S/N ${esc(a.serial)} · Last service: ${esc(a.last||'not yet')} · Every ${esc(a.every)} months</small>`)).join('')||'No service jobs.');
+ ; return;
+ $('#list').innerHTML+='<h3>My service jobs</h3>'+(data.assets.map(a=>row('assets',a,`<b>${esc(a.client)}: ${esc(a.name)}</b><small>${esc(a.site)} · S/N ${esc(a.serial)} · Last service: ${esc(a.last||'not yet')} · Every ${esc(a.every)} months</small>`)).join('')||'No service jobs.');
 }
 onAuthStateChanged(auth,async u=>{
  stops.forEach(f=>f());stops=[];data={tickets:[],assets:[]};$('#list').innerHTML='';me=u?.email;
