@@ -39,7 +39,7 @@ function draw(){
  const s=$('select[name=amc]');
  if(s){const v=s.value;s.innerHTML=data.amc.map(c=>`<option value="${c.id}">${esc(c.client)}</option>`).join('');if(v)s.value=v}
 }
-const assetInfo=t=>{const a=data.assets.find(x=>x.id===t.asset),c=data.amc.find(x=>x.id===t.amc);return a?`<div><b>Asset:</b> ${esc(a.name)} · S/N ${esc(a.serial)}<br><b>Location:</b> ${esc([c?.site,a.place].filter(Boolean).join(', '))}</div>`:''};
+const assetInfo=t=>{const a=data.assets.find(x=>x.id===t.asset),c=data.amc.find(x=>x.id===t.amc);if(!a&&t.place)return `<div><b>Asset:</b> ${esc(t.assetName)}<br><b>Location:</b> ${esc(t.place)}</div>`;return a?`<div><b>Asset:</b> ${esc(a.name)} · S/N ${esc(a.serial)}<br><b>Location:</b> ${esc([c?.site,a.place].filter(Boolean).join(', '))}</div>`:''};
 const ticketRow=t=>`<div class="row"><div><b>${esc(t.client)}: ${esc(t.subject)}</b><div>${esc(t.details)}</div>${assetInfo(t)}<small>${esc(t.email)} · ${new Date(t.created).toLocaleString('en-IN')} · ${esc(t.status)}${t.note?' · Reply: '+esc(t.note):''}</small></div><div>${assign('tickets',t)} ${b('start',t.id,'Start work')} ${b('resolve',t.id,'Resolve')}</div></div>`;
 const box=document.body.appendChild(document.createElement('dialog'));
 function popup(){
