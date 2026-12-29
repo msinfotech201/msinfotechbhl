@@ -8,7 +8,7 @@ const fail=e=>alert('Error: '+e.message);
 let me,stops=[],data={};
 const names={assets:'Your assets',tickets:'Tickets',history:'Service history',payments:'Payments'};
 const line={assets:a=>`<b>${esc(a.name)}</b><small>S/N ${esc(a.serial)} · Last service: ${esc(a.last||'not yet')}</small>`,
- tickets:t=>`<b>${esc(t.assetName||'')} ${esc(t.subject)}</b><small>${esc(t.place||'')}</small><small>${esc(t.status)}${t.note?' · '+esc(t.note):''}</small>`,
+ tickets:t=>`<b>${esc(t.assetName||'')} ${esc(t.subject)}</b><small>${esc(t.place||'')}</small><small>${t.status==='Resolved'?'Closed':t.status==='In progress'?'Work in progress':'Open'}${t.note?' · '+esc(t.note):''}</small>`,
  history:h=>`<b>${esc(h.name)}</b><div>${esc(h.work)}</div><small>${esc(h.date)}</small>`,
  payments:p=>`<b>₹${esc(p.amount)}</b><small>${esc(p.date)} · ${esc(p.mode)}</small>`};
 const spot=()=>{const f=$('#f').elements,i=f.amc.value,a=(data['assets'+i]||[]).find(a=>a.id===f.asset.value);return a?[me.sites[i],a.place].filter(Boolean).join(', '):''};

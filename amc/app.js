@@ -5,7 +5,7 @@ import {firebaseConfig} from "./config.js";
 
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
 const $=s=>document.querySelector(s),page=document.body.dataset.page,data={amc:[],assets:[],tickets:[],engineers:[],history:[],payments:[]};
-document.querySelector(`nav a[href="${page}.html"]`).className='on';
+
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const day=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const addM=(s,m)=>{const d=new Date(s+'T00:00'),n=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+ +m);d.setDate(Math.min(n,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));return day(d)};
@@ -28,7 +28,7 @@ function draw(){
  const q=$('#search').value.toLowerCase();
  const am=data.amc.filter(c=>(c.client+c.site+c.phone).toLowerCase().includes(q)).sort((a,z)=>a.end.localeCompare(z.end));
  const as=data.assets.filter(a=>(a.name+a.serial+(data.amc.find(c=>c.id===a.amc)?.client||'')).toLowerCase().includes(q)).sort((a,z)=>String(a.name).localeCompare(z.name));
- $('#list').innerHTML=page==='tickets'?data.tickets.filter(t=>(t.client+t.subject+t.status).toLowerCase().includes(q)).sort((a,z)=>z.created-a.created).map(ticketRow).join('')||'No tickets.':page==='amc'?am.map(amcRow).join('')||'No AMC found.':page==='assets'?as.map(assetRow).join('')||'No assets found.':
+ $('#list').innerHTML=page==='tickets'?ticketList(q):page==='amc'?am.map(amcRow).join('')||'No AMC found.':page==='assets'?as.map(assetRow).join('')||'No assets found.':
   `<p><a href="tickets.html">${data.tickets.filter(t=>t.status!=='Resolved').length} pending tickets</a></p><p>${data.amc.length} AMC · ${data.assets.length} assets</p><h3>Expiry: within 30 days or expired</h3>${am.filter(c=>left(c.end)<=30).map(amcRow).join('')||'Nothing due.'}<h3>Service: within 15 days or overdue</h3>${as.filter(a=>left(due(a))<=15).map(assetRow).join('')||'Nothing due.'}`;
  const hit=x=>JSON.stringify(x).toLowerCase().includes(q),row=(h,x='')=>`<div class="row"><div>${h}</div><div>${x}</div></div>`;
  const eng=e=>data.engineers.find(g=>g.id===e)?.name||e;
@@ -40,7 +40,11 @@ function draw(){
  if(s){const v=s.value;s.innerHTML=data.amc.map(c=>`<option value="${c.id}">${esc(c.client)}</option>`).join('');if(v)s.value=v}
 }
 const assetInfo=t=>{const a=data.assets.find(x=>x.id===t.asset),c=data.amc.find(x=>x.id===t.amc);if(!a&&t.place)return `<div><b>Asset:</b> ${esc(t.assetName)}<br><b>Location:</b> ${esc(t.place)}</div>`;return a?`<div><b>Asset:</b> ${esc(a.name)} · S/N ${esc(a.serial)}<br><b>Location:</b> ${esc([c?.site,a.place].filter(Boolean).join(', '))}</div>`:''};
-const ticketRow=t=>`<div class="row"><div><b>${esc(t.client)}: ${esc(t.subject)}</b><div>${esc(t.details)}</div>${assetInfo(t)}<small>${esc(t.email)} · ${new Date(t.created).toLocaleString('en-IN')} · ${esc(t.status)}${t.note?' · Reply: '+esc(t.note):''}</small></div><div>${assign('tickets',t)} ${b('start',t.id,'Start work')} ${b('resolve',t.id,'Resolve')}</div></div>`;
+const STAGES={'Open':'Open','In progress':'Work in progress','Resolved':'Closed'};
+let tab='Open';
+const ticketList=q=>{const all=data.tickets.filter(t=>(t.client+t.subject+t.assetName).toLowerCase().includes(q)).sort((a,z)=>z.created-a.created);
+ return `<p>${Object.entries(STAGES).map(([k,v])=>`<button class="${k===tab?'primary':''}" data-tab="${k}">${v} (${all.filter(t=>t.status===k).length})</button>`).join(' ')}</p>`+(all.filter(t=>t.status===tab).map(ticketRow).join('')||'No tickets.')};
+const ticketRow=t=>`<div class="row"><div><b>${esc(t.client)}: ${esc(t.subject)}</b><div>${esc(t.details)}</div>${assetInfo(t)}<small>${esc(t.email)} · ${new Date(t.created).toLocaleString('en-IN')} · ${STAGES[t.status]}${t.note?' · Work done: '+esc(t.note):''}</small></div><div>${t.status==='Resolved'?'':`${assign('tickets',t)} ${t.status==='Open'?b('start',t.id,'Start work'):''} ${b('resolve',t.id,'Close ticket')}`}</div></div>`;
 const box=document.body.appendChild(document.createElement('dialog'));
 function popup(){
  const seen=JSON.parse(sessionStorage.getItem('seen')||'[]'),open=data.tickets.filter(t=>t.status==='Open');
@@ -103,9 +107,9 @@ async function act(e){
   else if(act==='pay'){const n=Number(prompt(`Amount received? Due ₹${bal(c)}`));if(!(n>0))return;
    await addDoc(collection(db,'payments'),{amc:id,client:c.client,amount:n,date:day(new Date()),mode:prompt('Cash, UPI, Bank or Cheque?','UPI')||''})}
   else if(act==='start')await updateDoc(doc(db,'tickets',id),{status:'In progress'});
-  else if(act==='resolve'){const note=prompt('Write a reply for the client');if(!note)return;const t=data.tickets.find(x=>x.id===id);
-   await log({amc:t.amc,asset:'',name:t.subject,client:t.client,eng:t.eng||'',work:note,part:prompt('Which part was replaced?')||''});
-   await updateDoc(doc(db,'tickets',id),{status:'Resolved',note})}
+  else if(act==='resolve'){const note=prompt('What work was done?');if(!note)return;const t=data.tickets.find(x=>x.id===id),part=prompt('Which part was replaced? (optional)')||'';
+   await log({amc:t.amc,asset:'',name:t.subject,client:t.client,eng:t.eng||'',work:note,part});
+   await updateDoc(doc(db,'tickets',id),{status:'Resolved',note:note+(part?' · Part: '+part:'')+' · Closed on '+day(new Date())})}
   else if(act==='renew'){if(confirm('Extend this AMC by 1 year?'))await updateDoc(doc(db,'amc',id),{end:addM(c.end,12)})}
   else if(act==='users'){const u=prompt('Client user Gmail (comma separated)',c.users||'');if(u===null)return;
    await unlink(id,c.users);
@@ -114,10 +118,10 @@ async function act(e){
   else if(confirm(act==='delamc'?`This AMC and its ${data.assets.filter(a=>a.amc===id).length} assets will be deleted. Continue?`:'Delete this record?')){if(act==='delamc')await Promise.all(data.assets.filter(a=>a.amc===id).map(a=>deleteDoc(doc(db,'assets',a.id))));if(act==='delamc')await unlink(id,c.users);await deleteDoc(doc(db,act.slice(3),id))}
  }catch(x){fail(x)}
 }
-$('#list').onclick=act;
+$('#list').onclick=e=>{if(e.target.dataset.tab){tab=e.target.dataset.tab;draw()}else act(e)};
 const log=h=>addDoc(collection(db,'history'),{...h,date:day(new Date()),at:Date.now()});
 document.addEventListener('change',async e=>{
  const {assign:k,id}=e.target.dataset;if(!k)return;
  const x=data[k].find(y=>y.id===id),c=data.amc.find(y=>y.id===x.amc);
- try{await updateDoc(doc(db,k,id),{eng:e.target.value,site:c?.site||'',client:c?.client||x.client||''})}catch(err){fail(err)}
+ try{await updateDoc(doc(db,k,id),{eng:e.target.value,...(k==='tickets'?{status:e.target.value?'In progress':'Open'}:{}),site:c?.site||'',client:c?.client||x.client||''})}catch(err){fail(err)}
 });

@@ -12,5 +12,5 @@ onAuthStateChanged(auth,async u=>{
  document.body.classList.remove('ok');
  if(!u)return login();
  if(!sessionStorage.getItem('amcOk'))return signOut(auth).then(login);
- try{const r=await role(u);if(r===need)document.body.classList.add('ok');else if(r)location.replace(home[r]);else login()}catch(e){document.body.classList.add('ok');document.querySelector('main').textContent='Could not check your access: '+e.message}
+ try{const r=await role(u);if(r===need){document.body.classList.add('ok');const m=document.querySelector('#me');if(m)m.textContent=u.email.split('@msinfotech.user')[0]+' ('+r+')'}else if(r)location.replace(home[r]);else login()}catch(e){document.body.classList.add('ok');document.querySelector('main').textContent='Could not check your access: '+e.message}
 });

@@ -37,9 +37,9 @@ onAuthStateChanged(auth,async u=>{
    $('#doc').innerHTML=head('AMC renewal quotation')+table([['Client',d.client],['Site',d.site],['Current expiry',d.end],['Monthly amount','₹'+total],['12 months','₹'+total*12]])+'<h3>Asset wise charge per month</h3>'+list(items)+'<p>Authorised signature: ______________</p>';
   }else{
    const l=ledger({...d,id},items,await all('extras'),await all('payments'));
-   $('#doc').innerHTML=head('Monthly AMC bill')+table([['Client',d.client],['Site',d.site],['Payment due date',l.dueDate]])
+   $('#doc').innerHTML=head('Monthly AMC bill')+table([['Client',d.client],['Site',d.site],['Bill date',l.billDate]])
     +'<h3>AMC assets</h3>'+list(l.items)+(l.extra.length?'<h3>Extra service (non-AMC)</h3>'+table(l.extra.map(x=>[esc(x.desc+' '+x.date),'₹'+x.amount])):'')
-    +'<h3>Summary</h3>'+table([['AMC this month','₹'+l.month],['Extra service','₹'+l.extraSum],['Previous balance after all payments','₹'+l.previous],['Total payable','₹'+l.due]])+'<p>Authorised signature: ______________</p>';
+    +'<h3>Summary</h3>'+table([['AMC this month','₹'+l.month],['Extra service','₹'+l.extraSum],['Previous balance','₹'+l.previous],['Paid this month','₹'+l.received],['Balance payable','₹'+l.due]])+'<p>Authorised signature: ______________</p>';
   }
  }catch(e){fail(e)}
 });
