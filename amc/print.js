@@ -1,7 +1,7 @@
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {getFirestore,collection,addDoc,doc,getDoc,getDocs,query,where,onSnapshot} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import {ledger} from "./billing.js";
+import {monthly} from "./billing.js";
 import {firebaseConfig} from "./config.js";
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),$=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -36,10 +36,22 @@ onAuthStateChanged(auth,async u=>{
   }else if(type==='quote'){
    $('#doc').innerHTML=head('AMC renewal quotation')+table([['Client',d.client],['Site',d.site],['Current expiry',d.end],['Yearly amount (12 months)','₹'+total],['Monthly amount','₹'+Math.round(total/12*100)/100]])+'<h3>Asset wise charge per year</h3>'+list(items)+'<p>Authorised signature: ______________</p>';
   }else{
-   const l=ledger({...d,id},items,await all('extras'),await all('payments'));
-   $('#doc').innerHTML=head('Monthly AMC bill')+table([['Client',d.client],['Site',d.site],['Bill date',l.billDate]])
-    +'<h3>AMC assets (yearly charge; billed 1/12 every month)</h3>'+list(l.items)+(l.extra.length?'<h3>Extra service (non-AMC)</h3>'+table(l.extra.map(x=>[esc(x.desc+' '+x.date),'₹'+x.amount])):'')
-    +'<h3>Summary</h3>'+table([['AMC this month','₹'+l.month],['Extra service','₹'+l.extraSum],['Previous balance','₹'+l.previous],['Paid this month','₹'+l.received],['Balance payable','₹'+l.due]])+'<p>Authorised signature: ______________</p>';
+   const h=monthly({...d,id},items,await all('extras'),await all('payments'));
+   const m=p.get('m')||h.rows.at(-1)?.m,row=h.rows.find(x=>x.m===m);
+   if(!row){$('#doc').textContent='No bill yet. The first bill is made on the 1st of the month after the AMC starts.';return}
+   const rs=n=>'₹'+(Math.round(n*100)/100).toLocaleString('en-IN',{minimumFractionDigits:2});
+   const prev=h.rows.filter(x=>x.m<m).reduce((s,x)=>s+x.due,0),title=new Date(m+'-01T00:00').toLocaleDateString('en-IN',{month:'long',year:'numeric'});
+   const used=items.filter(a=>(a.from||d.start)<=m+'-01'),extra=(await all('extras')).filter(x=>x.date.startsWith(m));
+   const lines=[...(row.amc?used.map(a=>[esc(a.name),`S/N ${esc(a.serial)}${a.place?' · '+esc(a.place):''}`,rs(a.amount||0),rs((Number(a.amount)||0)/12)]):[]),
+    ...extra.map(x=>['Extra service',`${esc(x.desc)} (${esc(x.date)})`,'-',rs(x.amount)])];
+   const sumRow=(k,v,c='')=>`<tr class="${c}"><td>${k}</td><td>${v}</td></tr>`;
+   $('#doc').innerHTML=`<div class="bill">
+   <div class="bhead"><img src="../assets/logo.png" alt="MS INFOTECH"><div><h1>MS INFOTECH</h1>Kumbha Circle Road, Near S.K. Plaza, Azad Nagar,<br>Bhilwara, Rajasthan<br>Phone: +91 73002 57678 · msinfotech.bhilwara@gmail.com<br>www.msinfotechbhl.com</div></div>
+   <div class="binfo"><div><small>BILL TO</small><b>${esc(d.client)}</b>${esc(d.site)}${d.phone?'<br>Phone: '+esc(d.phone):''}</div>
+   <div><small>AMC BILL</small><b>MS/${m.replace('-','')}/${esc(id.slice(-4).toUpperCase())}</b>Month: ${title}<br>Bill date: 01-${m.slice(5)}-${m.slice(0,4)}<br>AMC period: ${esc(d.start)} to ${esc(d.end)}</div></div>
+   <table class="items"><tr><th>Item</th><th>Details</th><th>Yearly charge</th><th>Amount</th></tr>${lines.map(l=>`<tr>${l.map(v=>`<td>${v}</td>`).join('')}</tr>`).join('')}</table>
+   <table class="total">${sumRow('AMC for '+title,rs(row.amc))}${sumRow('Extra service',rs(row.extra))}${sumRow('Previous balance',rs(prev))}${sumRow('Paid / advance adjusted','- '+rs(row.paid))}${sumRow('Total payable',rs(prev+row.due),'grand')}${h.advance?sumRow('Advance available',rs(h.advance)):''}</table>
+   <div class="bfoot"><div>Thank you for your business.<br><small>Please pay by the bill date.</small></div><div>For MS INFOTECH<br><br><br>Authorised signatory</div></div></div>`;
   }
  }catch(e){fail(e)}
 });

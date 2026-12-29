@@ -19,7 +19,7 @@ const pl=(t,id,l)=>`<a class="btn" target="_blank" rel="opener" href="print.html
 const wa=(c,m)=>c&&c.phone?`<a class="btn" target="_blank" rel="noopener" href="https://wa.me/${esc(c.phone.replace(/\D/g,'').replace(/^(\d{10})$/,'91$1'))}?text=${encodeURIComponent(m)}">WhatsApp</a>`:'';
 const b=(act,id,t)=>`<button data-act="${act}" data-id="${id}">${t}</button>`;
 const edit=(k,id)=>page===k?b('edit',id,'Edit'):'';
-const amcRow=c=>`<div class="row"><div><b>${esc(c.client)}</b><div>${esc(c.site)} · Yearly AMC ₹${charge(c.id)} · Monthly ₹${Math.round(charge(c.id)/12*100)/100} · Started: ${esc(c.start)}</div>${tag(c.end,'Expiry')}</div><div>${pl('bill',c.id,'Monthly bill')} ${pl('quote',c.id,'Quotation')} ${b('renew',c.id,'Renew 1 year')} ${edit('amc',c.id)} ${b('delamc',c.id,'Delete')}</div></div>`;
+const amcRow=c=>`<div class="row"><div><b>${esc(c.client)}</b><div>${esc(c.site)} · Yearly AMC ₹${charge(c.id)} · Monthly ₹${Math.round(charge(c.id)/12*100)/100} · Started: ${esc(c.start)}</div>${tag(c.end,'Expiry')}</div><div>${pl('quote',c.id,'Quotation')} ${b('renew',c.id,'Renew 1 year')} ${edit('amc',c.id)} ${b('delamc',c.id,'Delete')}</div></div>`;
 const assetRow=a=>{const c=data.amc.find(x=>x.id===a.amc);return `<div class="row"><div><b>${esc(a.name)}</b><div>${esc(c?.client||'AMC deleted')} · S/N ${esc(a.serial)} · Location: ${esc([c?.site,a.place].filter(Boolean).join(', '))} · AMC ₹${esc(a.amount||0)}/year</div></div><div>${pl('qr',a.id,'QR')} ${edit('assets',a.id)} ${b('delassets',a.id,'Delete')}</div></div>`};
 
 const charge=id=>data.assets.filter(a=>a.amc===id).reduce((s,a)=>s+(Number(a.amount)||0),0);

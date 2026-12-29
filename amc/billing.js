@@ -33,7 +33,12 @@ export function monthly(c,assets,extras,payments){
  }
  for(const x of ex)add(x.date.slice(0,7),'extra',Number(x.amount)||0);
  const r=v=>Math.round(v*100)/100;
- let left=sum(mine(payments));
- const rows=Object.keys(bill).sort().map(m=>{const {amc,extra}=bill[m],total=r(amc+extra),paid=r(Math.min(left,total));left=r(left-paid);return {m,amc:r(amc),extra,total,paid,due:r(total-paid)}});
- return {rows,advance:left};
+ const pay=mine(payments);
+ let ep=sum(pay.filter(p=>p.type==='Extra')),ap=sum(pay)-ep;
+ const rows=Object.keys(bill).sort().map(m=>({m,amc:r(bill[m].amc),extra:r(bill[m].extra),total:r(bill[m].amc+bill[m].extra),a:0,e:0}));
+ const take=(key,field,money)=>{for(const x of rows){const v=Math.min(money,x[field]-x[key]);x[key]+=v;money-=v}return money};
+ ap=take('a','amc',ap);ep=take('e','extra',ep);
+ const advance=r(take('a','amc',ep)+take('e','extra',ap));
+ for(const x of rows){x.paid=r(x.a+x.e);x.due=r(x.total-x.paid)}
+ return {rows,advance};
 }

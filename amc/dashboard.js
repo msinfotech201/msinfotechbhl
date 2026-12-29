@@ -25,18 +25,17 @@ function draw(){
  const bars=(title,list)=>{const n={};for(const k of list)n[k]=(n[k]||0)+1;const top=Math.max(1,...Object.values(n));return `<div class="panel"><h3>${title}</h3>${Object.entries(n).sort((a,z)=>z[1]-a[1]).slice(0,10).map(([k,v])=>`<div class="bar"><span>${esc(k)}</span><span><i style="width:${v/top*100}%"></i></span><b>${v}</b></div>`).join('')||'No data yet.'}</div>`};
  const latest=[...d.tickets].sort((a,z)=>z.created-a.created).slice(0,5).map(t=>`<tr><td>${esc(t.client)}</td><td>${esc(t.assetName||'-')}<small>${esc(t.place||'')}</small></td><td>${esc(t.subject)}</td><td>${t.status==='Resolved'?'Closed':t.status==='In progress'?'Work in progress':'Open'}</td></tr>`).join('');
  const card=({c,l})=>{
-  const asRows=l.assets.map(a=>`<p>${esc(a.name)} · ${esc(a.serial)}: <b>${rs(a.amount||0)}</b>/year <button data-a="charge" data-id="${a.id}">Change charge</button></p>`).join('')||'<p>No assets added.</p>';
   const msg=`Hello ${c.client}, your MSinfotech AMC payment is ${rs(l.due)} (this month ${rs(l.month)}, extra service ${rs(l.extraSum)}, previous ${rs(l.previous)}). Bill date: ${l.billDate}.`;
   const phone=String(c.phone||'').replace(/\D/g,'').replace(/^(\d{10})$/,'91$1');
   const b=(a,t)=>`<button data-a="${a}" data-id="${c.id}">${t}</button>`;
   return `<section class="card2"><h3>${esc(c.client)}</h3><small>${esc(c.site)}</small>
   <div class="stats">${tile('Monthly AMC',rs(l.monthly))}${tile('12 months AMC',rs(l.yearly))}${tile('Extra this month',rs(l.extraSum))}${tile('Previous balance',rs(l.previous))}${tile('Paid this month',rs(l.received),'green')}${tile('Balance due',rs(l.due),l.due>0?'red':'green')}</div>
   <p>${l.month?'Bill date':'Next bill date'}: <b>${l.billDate}</b> · AMC expiry: ${esc(c.end)}</p>
-  ${asRows}
-  <p class="${l.pmDue?'bad':'ok'}">${l.pmDue?'Preventive maintenance due this month':'Preventive maintenance done'+(c.pmLast?' on '+esc(c.pmLast):'')}</p>
+  <p class="${l.pmDue?'pm':'ok'}">${l.pmDue?'Preventive maintenance due this month':'Preventive maintenance done'+(c.pmLast?' on '+esc(c.pmLast):'')}</p>
   ${l.extra.map(x=>`<p>Extra: ${esc(x.desc)} (${esc(x.date)}) ${rs(x.amount)} <button data-a="delx" data-id="${x.id}">Remove</button></p>`).join('')}
-  ${l.pmDue?b('pm','Mark maintenance done'):''} ${b('extra','Add extra service / payment')} <a class="btn" href="print.html?type=bill&id=${c.id}" target="_blank" rel="opener">Monthly bill</a> ${phone&&l.due>0?`<a class="btn" target="_blank" rel="noopener" href="https://wa.me/${phone}?text=${encodeURIComponent(msg)}">Send reminder</a>`:''}</section>`};
- $('#list').innerHTML=`<div class="panel"><h2>Dashboard</h2><div class="stats">${tile('Total assets',d.assets.length)}${tile('AMC billed this month',rs(total('month')))}${tile('Extra this month',rs(total('extraSum')))}${tile('Received this month',rs(total('received')),'green')}${tile('Total due',rs(total('due')),'red')}${tile('Maintenance due',all.filter(x=>x.l.pmDue).length)}<a class="tile" href="tickets.html"><small>Open tickets</small><strong>${open}</strong></a></div></div><div class="cols">${bars('Assets by client',d.assets.map(a=>d.amc.find(c=>c.id===a.amc)?.client||'Other'))}${bars('Assets by type',d.assets.map(a=>a.name))}</div><div class="panel scroll"><h3>Latest tickets</h3><table><tr><th>Client</th><th>Asset / location</th><th>Problem</th><th>Status</th></tr>${latest}</table></div>`
+  ${l.pmDue?b('pm','Mark maintenance done'):''} ${phone&&l.due>0?`<a class="btn" target="_blank" rel="noopener" href="https://wa.me/${phone}?text=${encodeURIComponent(msg)}">Send reminder</a>`:''}</section>`};
+ const due=all.filter(x=>x.l.pmDue),alertBox=due.length?`<div class="pmbox"><h3>⚠ Preventive maintenance due this month</h3>${due.map(x=>`<p><b>${esc(x.c.client)}</b> · ${esc(x.c.site)} <button data-a="pm" data-id="${x.c.id}">Mark maintenance done</button></p>`).join('')}</div>`:'';
+ $('#list').innerHTML=alertBox+`<div class="panel"><h2>Dashboard</h2><div class="stats">${tile('Total assets',d.assets.length)}${tile('AMC billed this month',rs(total('month')))}${tile('Extra this month',rs(total('extraSum')))}${tile('Received this month',rs(total('received')),'green')}${tile('Total due',rs(total('due')),'red')}${tile('Maintenance due',all.filter(x=>x.l.pmDue).length)}<a class="tile" href="tickets.html"><small>Open tickets</small><strong>${open}</strong></a></div></div><div class="cols">${bars('Assets by client',d.assets.map(a=>d.amc.find(c=>c.id===a.amc)?.client||'Other'))}${bars('Assets by type',d.assets.map(a=>a.name))}</div><div class="panel scroll"><h3>Latest tickets</h3><table><tr><th>Client</th><th>Asset / location</th><th>Problem</th><th>Status</th></tr>${latest}</table></div>`
   +(all.filter(x=>(x.c.client+x.c.site).toLowerCase().includes(q)).sort((a,z)=>a.l.billDate.localeCompare(z.l.billDate)).map(card).join('')||'<p>No AMC found.</p>');
 }
 onAuthStateChanged(auth,u=>{
@@ -51,24 +50,9 @@ $('#list').onclick=async e=>{
   else if(a==='pm'){const date=prompt('Maintenance date (YYYY-MM-DD)',today());if(!/^\d{4}-\d\d-\d\d$/.test(date||''))return;
    await addDoc(collection(db,'history'),{amc:id,asset:'',name:'Preventive maintenance (all assets)',client:c.client,eng:'',work:prompt('Notes','All assets checked')||'Done',part:'',date,at:Date.now()});
    await updateDoc(doc(db,'amc',id),{pmLast:date})}
-  else if(a==='extra'){form.reset();form.dataset.amc=id;$('#who').textContent=c.client;box.showModal()}
   else if(a==='charge'){const x=d.assets.find(y=>y.id===id),v=prompt(`Yearly AMC charge ₹ for ${x.name}`,x.amount||0);
    if(v===null||v.trim()===''||!(Number(v)>=0))return;await updateDoc(doc(db,'assets',id),{amount:Number(v)})}
  }catch(x){fail(x)}
 };
 $('#search').oninput=draw;
 $('#auth').onclick=()=>signOut(auth).catch(fail);
-const box=document.body.appendChild(document.createElement('dialog'));
-box.innerHTML=`<h3 id="who"></h3><form id="x"><label class="wide">Extra service (non-AMC item)<input name="desc"></label><label>Service amount ₹<input name="charge" type="number" min="0"></label><label>Payment received ₹<input name="paid" type="number" min="0"></label><label>Payment mode<select name="mode"><option>UPI</option><option>Cash</option><option>Bank</option><option>Cheque</option></select></label><button>Save</button><button type="button" id="no">Cancel</button></form>`;
-const form=$('#x');$('#no').onclick=()=>box.close();
-form.onsubmit=async e=>{
- e.preventDefault();
- const v=Object.fromEntries(new FormData(form)),id=form.dataset.amc,c=d.amc.find(x=>x.id===id),charge=Number(v.charge),paid=Number(v.paid),desc=v.desc.trim();
- if(!!desc!==charge>0)return alert('Enter both the service name and its amount');
- if(!desc&&!(paid>0))return alert('Enter an extra service or a payment');
- box.close();
- try{
-  if(desc)await addDoc(collection(db,'extras'),{amc:id,desc,amount:charge,date:today()});
-  if(paid>0)await addDoc(collection(db,'payments'),{amc:id,client:c.client,amount:paid,date:today(),mode:v.mode});
- }catch(x){fail(x)}
-};

@@ -40,3 +40,15 @@ body.no-amc_edit [data-act=delamc],body.no-amc_edit [data-act=renew],body.no-amc
 body.no-tickets_edit :is([data-assign],[data-act=start],[data-act=resolve],[data-act=deltickets]){display:none!important}
 body.no-billing [data-act=delpayments]{display:none!important}
 body.no-billing [data-del]{display:none!important}
+.bill{max-width:800px;margin:auto;background:#fff;padding:28px;border-top:10px solid #1D4ED8;box-shadow:0 8px 30px #0b1b3322;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.bhead{display:flex;gap:18px;align-items:center;border-bottom:3px solid #E1263F;padding-bottom:14px}.bhead img{width:120px}.bhead h1{margin:0;color:#0B1B33;letter-spacing:1px}
+.binfo{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;margin:18px 0}.binfo>div{max-width:360px}.binfo b{display:block;font-size:16px}
+.bill .items th{background:#0B1B33;color:#fff}.bill td,.bill th{border:0;border-bottom:1px solid #E3E8F0;padding:9px}
+.bill .total{width:min(360px,100%);margin:14px 0 0 auto}.total td:last-child{text-align:right}.total .grand td{background:#1D4ED8;color:#fff;font-weight:700;font-size:16px}
+.bfoot{display:flex;justify-content:space-between;margin-top:40px}.bfoot>div:last-child{text-align:center}
+@media print{.bill{box-shadow:none;padding:0}@page{margin:12mm}}
+.pmbox{background:#FFF4E0;border:2px solid #F59E0B;border-left:10px solid #E1263F;border-radius:14px;padding:14px 18px;margin-bottom:16px;animation:blink 1.4s ease-in-out infinite}
+.pmbox h3{color:#B91C1C;margin:0 0 6px;font-size:18px}
+p.pm{display:inline-block;background:#FDE68A;color:#92400E;font-weight:700;padding:7px 14px;border-radius:8px;border:1px solid #F59E0B}
+@keyframes blink{50%{box-shadow:0 0 0 6px #F59E0B55}}
+@media(prefers-reduced-motion:reduce){.pmbox{animation:none}}
