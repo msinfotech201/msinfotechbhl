@@ -7,12 +7,23 @@ const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),$
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const rs=n=>'₹'+(Math.round(n*100)/100).toLocaleString('en-IN');
 const sum=a=>a.reduce((s,x)=>s+(Number(x.amount)||0),0);
-const TABS={bills:'Bills',summary:'Client summary',months:'Month-wise',received:'Received payments',pending:'Pending',extra:'Extra work'};
+const TABS={bills:'Bills',summary:'Client summary',months:'Month-wise',received:'Payment history',pending:'Pending',extra:'Extra work'};
 const d={amc:[],assets:[],extras:[],payments:[]};
 let tab='bills',stops=[];
 const name=m=>new Date(m+'-01T00:00').toLocaleDateString('en-IN',{month:'long',year:'numeric'});
 const table=(head,rows)=>rows.length?`<table><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(v=>`<td>${v}</td>`).join('')}</tr>`).join('')}</table>`:'No records.';
 const status=r=>r.due<=0?'<span class="ok">Paid</span>':r.paid>0?'<span class="warn">Part paid</span>':'<span class="bad">Pending</span>';
+// har payment ke baad us AMC ka kitna baaki raha
+function history(all){
+ return all.flatMap(a=>{
+  const years=Math.max(1,Math.round((new Date(a.c.end)-new Date(a.c.start))/31557600000)),value=a.yearly*years;
+  let got=0;
+  return [...a.p].reverse().map(p=>{
+   if(p.type!=='Extra')got+=Number(p.amount)||0;
+   return [p.date,[esc(p.date),`${esc(a.c.client)}<small>${esc(a.c.site)}</small>`,p.type==='Extra'?'Extra service':p.type==='Advance'?'Advance':'AMC',rs(p.amount),esc(p.mode),rs(value),rs(got),rs(Math.max(0,value-got)),`<button data-del="payments" data-id="${p.id}">Delete</button>`]];
+  });
+ }).sort((a,z)=>z[0].localeCompare(a[0])).map(x=>x[1]);
+}
 function draw(){
  const pick=$('#client').value,cur=today().slice(0,7);
  $('#client').innerHTML='<option value="">All clients</option>'+d.amc.map(c=>`<option value="${c.id}" ${c.id===pick?'selected':''}>${esc(c.client)} - ${esc(c.site)}</option>`).join('');
@@ -31,7 +42,7 @@ function draw(){
   :tab==='bills'?table(['Month','Client','Bill','Paid','Balance','Status',''],all.flatMap(a=>[...a.h.rows].reverse().map(r=>[name(r.m),esc(a.c.client),rs(r.total),rs(r.paid),rs(r.due),status(r),`<a class="btn" target="_blank" rel="opener" href="print.html?type=bill&id=${a.c.id}&m=${r.m}">View bill</a>`])))
   :tab==='months'?table(head,monthRows(false))
   :tab==='pending'?table(head,monthRows(true))
-  :tab==='received'?table(['Date','Client','Type','Amount','Mode',''],mine('payments').map(p=>[esc(p.date),client(p.amc),p.type==='Extra'?'Extra service':p.type==='Advance'?'Advance':'AMC',rs(p.amount),esc(p.mode),del('payments',p.id)]))
+  :tab==='received'?table(['Date','Client (AMC)','Type','Amount','Mode','AMC value','AMC received till then','AMC balance',''],history(all))
   :table(['Date','Client','Work','Amount',''],mine('extras').map(x=>[esc(x.date),client(x.amc),esc(x.desc),rs(x.amount),del('extras',x.id)]));
 }
 onAuthStateChanged(auth,u=>{
