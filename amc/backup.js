@@ -6,7 +6,7 @@ const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),$
 const all=async c=>(await getDocs(collection(db,c))).docs.map(x=>({id:x.id,...x.data()}));
 const fail=e=>alert('Error: '+e.message);
 const save=(text,name,type)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click()};
-const KEYS=['amc','assets','tickets','history','payments','extras','users','engineers'];
+const KEYS=['amc','assets','tickets','history','payments','extras','users','engineers','logins'];
 $('#backup').onclick=async()=>{try{
  const data={};for(const k of KEYS)data[k]=await all(k);
  save(JSON.stringify(data),`amc-backup-${new Date().toLocaleDateString('en-CA')}.json`,'application/json');

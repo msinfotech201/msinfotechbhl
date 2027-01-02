@@ -52,3 +52,4 @@ body.no-billing [data-del]{display:none!important}
 p.pm{display:inline-block;background:#FDE68A;color:#92400E;font-weight:700;padding:7px 14px;border-radius:8px;border:1px solid #F59E0B}
 @keyframes blink{50%{box-shadow:0 0 0 6px #F59E0B55}}
 @media(prefers-reduced-motion:reduce){.pmbox{animation:none}}
+.pic{max-width:min(420px,100%);border-radius:10px;margin-top:6px}.tag.urgent{background:#FDE2E2;color:#B91C1C;font-weight:700}

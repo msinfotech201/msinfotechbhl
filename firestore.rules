@@ -70,6 +70,10 @@ service cloud.firestore {
     function mine() { return engineer() && resource.data.eng == me(); }
     function changes() { return request.resource.data.diff(resource.data).affectedKeys(); }
 
+    match /logins/{name} {
+      allow get: if true;
+      allow list, write: if admin();
+    }
     match /users/{email} {
       allow read: if admin() || (verified() && me() == email);
       allow write: if admin();
@@ -107,7 +111,10 @@ service cloud.firestore {
       allow read: if admin() || staff('tickets_view') || staff('dashboard') || staff('reports_view')
         || mine() || can('tickets', resource.data.amc);
       allow create: if admin() || can('newticket', request.resource.data.amc)
-        && request.resource.data.keys().hasOnly(['subject','details','amc','client','email','status','created','asset','assetName','place'])
+        && request.resource.data.keys().hasOnly(['subject','details','amc','client','email','status','created','asset','assetName','place','priority','photo'])
+        && request.resource.data.priority in ['Normal','Urgent']
+        && request.resource.data.photo is string && request.resource.data.photo.size() <= 300000
+        && (request.resource.data.photo == '' || request.resource.data.photo.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+'))
         && request.resource.data.place is string && request.resource.data.place.size() <= 300
         && get(/databases/$(database)/documents/assets/$(request.resource.data.asset)).data.amc == request.resource.data.amc
         && request.resource.data.email == me()

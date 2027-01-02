@@ -13,6 +13,11 @@ let tab='bills',stops=[];
 const name=m=>new Date(m+'-01T00:00').toLocaleDateString('en-IN',{month:'long',year:'numeric'});
 const table=(head,rows)=>rows.length?`<table><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(v=>`<td>${v}</td>`).join('')}</tr>`).join('')}</table>`:'No records.';
 const status=r=>r.due<=0?'<span class="ok">Paid</span>':r.paid>0?'<span class="warn">Part paid</span>':'<span class="bad">Pending</span>';
+function receipt(c,p){
+ const ph=String(c.phone||'').replace(/\D/g,'').replace(/^(\d{10})$/,'91$1');
+ const msg=`MS INFOTECH receipt: received ${rs(p.amount)} from ${c.client} (${c.site}) on ${p.date} by ${p.mode||'-'}. Thank you.`;
+ return `<a class="btn" target="_blank" rel="opener" href="print.html?type=receipt&id=${c.id}&pay=${p.id}">Receipt</a>`+(ph?` <a class="btn" target="_blank" rel="noopener" href="https://wa.me/${ph}?text=${encodeURIComponent(msg)}">WhatsApp</a>`:'');
+}
 // har payment ke baad us AMC ka kitna baaki raha
 function history(all){
  return all.flatMap(a=>{
@@ -20,7 +25,7 @@ function history(all){
   let got=0;
   return [...a.p].reverse().map(p=>{
    if(p.type!=='Extra')got+=Number(p.amount)||0;
-   return [p.date,[esc(p.date),`${esc(a.c.client)}<small>${esc(a.c.site)}</small>`,p.type==='Extra'?'Extra service':p.type==='Advance'?'Advance':'AMC',rs(p.amount),esc(p.mode),rs(value),rs(got),rs(Math.max(0,value-got)),`<button data-del="payments" data-id="${p.id}">Delete</button>`]];
+   return [p.date,[esc(p.date),`${esc(a.c.client)}<small>${esc(a.c.site)}</small>`,p.type==='Extra'?'Extra service':p.type==='Advance'?'Advance':'AMC',rs(p.amount),esc(p.mode),rs(value),rs(got),rs(Math.max(0,value-got)),receipt(a.c,p)+` <button data-del="payments" data-id="${p.id}">Delete</button>`]];
   });
  }).sort((a,z)=>z[0].localeCompare(a[0])).map(x=>x[1]);
 }
@@ -43,7 +48,7 @@ function draw(){
   :tab==='months'?table(head,monthRows(false))
   :tab==='pending'?table(head,monthRows(true))
   :tab==='received'?table(['Date','Client (AMC)','Type','Amount','Mode','AMC value','AMC received till then','AMC balance',''],history(all))
-  :table(['Date','Client','Work','Amount',''],mine('extras').map(x=>[esc(x.date),client(x.amc),esc(x.desc),rs(x.amount),del('extras',x.id)]));
+  :table(['Service date','Client (AMC)','Work location','Problem','Work done','Solution','Amount',''],mine('extras').map(x=>[esc(x.date),`${client(x.amc)}<small>${esc(d.amc.find(c=>c.id===x.amc)?.site)}</small>`,esc(x.place),esc(x.problem),esc(x.desc),esc(x.solution),rs(x.amount),del('extras',x.id)]));
 }
 onAuthStateChanged(auth,u=>{
  stops.splice(0).forEach(f=>f());if(!u)return;
@@ -62,17 +67,17 @@ $('#new').onclick=e=>{
  kind=e.target.dataset.new;if(!kind)return;
  if(!d.amc.length)return alert('Add an AMC first');
  const sel=$('#client').value,extra=kind==='Extra';
- box.innerHTML=`<h3>${TITLES[kind]}</h3><form><label class="wide">Client<select name="amc">${d.amc.map(c=>`<option value="${c.id}" ${c.id===sel?'selected':''}>${esc(c.client)} - ${esc(c.site)}</option>`).join('')}</select></label>
- ${extra?'<label class="wide">Work done<input name="desc" required></label><label>Service amount ₹<input name="charge" type="number" min="1" step="any" required></label>':''}
+ box.innerHTML=`<h3>${TITLES[kind]}</h3><form><label class="wide">Client and AMC location<select name="amc">${d.amc.map(c=>`<option value="${c.id}" ${c.id===sel?'selected':''}>${esc(c.client)} - ${esc(c.site)}</option>`).join('')}</select></label>
+ ${extra?'<label class="wide">Where was the work done (room / floor)<input name="place" required></label><label class="wide">Problem<input name="problem" required></label><label class="wide">Work done<input name="desc" required></label><label class="wide">Solution<input name="solution" required></label><label>Service amount ₹<input name="charge" type="number" min="1" step="any" required></label>':''}
  <label>${extra?'Payment received now ₹ (optional)':'Amount received ₹'}<input name="paid" type="number" min="${extra?0:1}" step="any" ${extra?'':'required'}></label>
- <label>Date<input name="date" type="date" value="${today()}" required></label><label>Payment mode<select name="mode"><option>UPI</option><option>Cash</option><option>Bank</option><option>Cheque</option></select></label>
+ <label>${extra?'Service date':'Payment date'}<input name="date" type="date" value="${today()}" required></label><label>Payment mode<select name="mode"><option>UPI</option><option>Cash</option><option>Bank</option><option>Cheque</option></select></label>
  <button>Save</button><button type="button">Cancel</button></form>`;
  box.querySelector('[type=button]').onclick=()=>box.close();
  box.querySelector('form').onsubmit=async ev=>{
   ev.preventDefault();const v=Object.fromEntries(new FormData(ev.target)),c=d.amc.find(x=>x.id===v.amc),paid=Number(v.paid);
   box.close();
   try{
-   if(kind==='Extra')await addDoc(collection(db,'extras'),{amc:c.id,desc:v.desc,amount:Number(v.charge),date:v.date});
+   if(kind==='Extra')await addDoc(collection(db,'extras'),{amc:c.id,desc:v.desc,place:v.place,problem:v.problem,solution:v.solution,amount:Number(v.charge),date:v.date});
    if(paid>0)await addDoc(collection(db,'payments'),{amc:c.id,client:c.client,type:kind,amount:paid,date:v.date,mode:v.mode});
   }catch(x){alert('Error: '+x.message)}
  };

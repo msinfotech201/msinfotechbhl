@@ -14,7 +14,7 @@ onAuthStateChanged(auth,async u=>{
  if(!sessionStorage.getItem('amcOk'))return signOut(auth).then(login);
  try{const r=await role(u);
   if(r==='staff'&&need==='admin')return staff(u);
-  if(r===need){document.body.classList.add('ok');const m=document.querySelector('#me');if(m)m.textContent=u.email.split('@msinfotech.user')[0]+' ('+r+')'}else if(r)location.replace(home[r]);else login()}catch(e){document.body.classList.add('ok');document.querySelector('main').textContent='Could not check your access: '+e.message}
+  if(r===need){document.body.classList.add('ok');const m=document.querySelector('#me');if(m)m.textContent=u.email.split('@msinfotech.user')[0].replace(/\+\d+$/,'')+' ('+r+')'}else if(r)location.replace(home[r]);else login()}catch(e){document.body.classList.add('ok');document.querySelector('main').textContent='Could not check your access: '+e.message}
 });
 // staff ko sirf permission wale page aur button dikhte hain
 function staff(u){
@@ -22,6 +22,6 @@ function staff(u){
  if(!(key?perms.includes(key):file==='print.html'))return location.replace(home.staff);
  for(const a of document.querySelectorAll('nav a'))if(!perms.includes(PAGES[a.getAttribute('href')]))a.remove();
  for(const k of ['billing','amc_edit','assets_edit','tickets_edit'])if(!perms.includes(k))document.body.classList.add('no-'+k);
- const m=document.querySelector('#me');if(m)m.textContent=u.email.split('@msinfotech.user')[0]+' (staff)';
+ const m=document.querySelector('#me');if(m)m.textContent=u.email.split('@msinfotech.user')[0].replace(/\+\d+$/,'')+' (staff)';
  document.body.classList.add('ok');
 }

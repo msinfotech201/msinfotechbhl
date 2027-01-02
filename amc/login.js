@@ -31,7 +31,7 @@ function problem(e){
  say(e.code==='auth/invalid-credential'?'Wrong user name or password.':e.message);
 }
 $('#go').onclick=()=>(fresh=true,say(''),signInWithPopup(auth,gp).catch(problem));
-$('#pw').onsubmit=e=>{e.preventDefault();fresh=true;say('');signInWithEmailAndPassword(auth,$('#user').value.trim().toLowerCase()+DOMAIN,$('#pass').value).catch(problem)};
+$('#pw').onsubmit=e=>{e.preventDefault();fresh=true;say('');(async n=>{const a=(await getDoc(doc(db,'logins',n))).data();await signInWithEmailAndPassword(auth,a?.email||n+DOMAIN,$('#pass').value)})($('#user').value.trim().toLowerCase()).catch(problem)};
 $('#otp').onsubmit=async e=>{
  e.preventDefault();busy=true;
  try{
