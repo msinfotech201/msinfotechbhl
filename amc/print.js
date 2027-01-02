@@ -35,6 +35,16 @@ onAuthStateChanged(auth,async u=>{
    sign();
   }else if(type==='quote'){
    $('#doc').innerHTML=head('AMC renewal quotation')+table([['Client',d.client],['Site',d.site],['Current expiry',d.end],['Yearly amount (12 months)','₹'+total],['Monthly amount','₹'+Math.round(total/12*100)/100]])+'<h3>Asset wise charge per year</h3>'+list(items)+'<p>Authorised signature: ______________</p>';
+  }else if(type==='extra'){
+   const x=(await getDoc(doc(db,'extras',p.get('x')))).data();
+   if(!x||x.amc!==id){$('#doc').textContent='Extra work not found';return}
+   const line=(k,v)=>v?`<tr><td>${k}</td><td>${esc(v)}</td></tr>`:'';
+   const amt='₹'+Number(x.amount).toLocaleString('en-IN',{minimumFractionDigits:2});
+   $('#doc').innerHTML=`<div class="bill"><div class="bhead"><img src="../assets/logo.png" alt="MS INFOTECH"><div><h1>MS INFOTECH</h1>Kumbha Circle Road, Near S.K. Plaza, Azad Nagar,<br>Bhilwara, Rajasthan<br>Phone: +91 73002 57678 · msinfotech.bhilwara@gmail.com<br>www.msinfotechbhl.com</div></div>
+   <div class="binfo"><div><small>BILL TO</small><b>${esc(d.client)}</b>${esc(d.site)}${d.phone?'<br>Phone: '+esc(d.phone):''}</div><div><small>EXTRA WORK BILL</small><b>EX/${x.date.replaceAll('-','')}/${esc(p.get('x').slice(-4).toUpperCase())}</b>Service date: ${esc(x.date)}</div></div>
+   <table>${line('Work location',x.place)}${line('Problem',x.problem)}${line('Work done',x.desc)}${line('Solution',x.solution)}</table>
+   <table class="total"><tr class="grand"><td>Total payable</td><td>${amt}</td></tr></table>
+   <div class="bfoot"><div>Thank you for your business.</div><div>For MS INFOTECH<br><br><br>Authorised signatory</div></div></div>`;
   }else if(type==='receipt'){
    const y=(await getDoc(doc(db,'payments',p.get('pay')))).data();
    if(!y||y.amc!==id){$('#doc').textContent='Payment not found';return}
@@ -48,10 +58,7 @@ onAuthStateChanged(auth,async u=>{
    const m=p.get('m')||h.rows.at(-1)?.m,row=h.rows.find(x=>x.m===m);
    if(!row){$('#doc').textContent='No bill yet. The first bill is made on the 1st of the month after the AMC starts.';return}
    const rs=n=>'₹'+(Math.round(n*100)/100).toLocaleString('en-IN',{minimumFractionDigits:2});
-   const prev=h.rows.filter(x=>x.m<m).reduce((s,x)=>s+x.due,0),title=new Date(m+'-01T00:00').toLocaleDateString('en-IN',{month:'long',year:'numeric'});
-   const used=items.filter(a=>(a.from||d.start)<=m+'-01'),extra=(await all('extras')).filter(x=>x.date.startsWith(m));
-   const lines=[...(row.amc?used.map(a=>[esc(a.name),`S/N ${esc(a.serial)}${a.place?' · '+esc(a.place):''}`,rs((Number(a.amount)||0)/12)]):[]),
-    ...extra.map(x=>['Extra service',[['Location',x.place],['Problem',x.problem],['Work',x.desc],['Solution',x.solution],['Service date',x.date]].filter(v=>v[1]).map(([k,v])=>k+': '+esc(v)).join('<br>'),rs(x.amount)])];
+   const prev=h.rows.filter(x=>x.m<m).reduce((s,x)=>s+x.amc-x.a,0),title=new Date(m+'-01T00:00').toLocaleDateString('en-IN',{month:'long',year:'numeric'});
    const years=Math.max(1,Math.round((new Date(d.end)-new Date(d.start))/31557600000));
    const got=(await all('payments')).filter(x=>x.type!=='Extra').reduce((s,x)=>s+(Number(x.amount)||0),0);
    const sumRow=(k,v,c='')=>`<tr class="${c}"><td>${k}</td><td>${v}</td></tr>`;
@@ -59,8 +66,8 @@ onAuthStateChanged(auth,async u=>{
    <div class="bhead"><img src="../assets/logo.png" alt="MS INFOTECH"><div><h1>MS INFOTECH</h1>Kumbha Circle Road, Near S.K. Plaza, Azad Nagar,<br>Bhilwara, Rajasthan<br>Phone: +91 73002 57678 · msinfotech.bhilwara@gmail.com<br>www.msinfotechbhl.com</div></div>
    <div class="binfo"><div><small>BILL TO</small><b>${esc(d.client)}</b>${esc(d.site)}${d.phone?'<br>Phone: '+esc(d.phone):''}</div>
    <div><small>AMC BILL</small><b>MS/${m.replace('-','')}/${esc(id.slice(-4).toUpperCase())}</b>Month: ${title}<br>Bill date: 01-${m.slice(5)}-${m.slice(0,4)}<br>AMC period: ${esc(d.start)} to ${esc(d.end)}</div></div>
-   <table class="items"><tr><th>Item</th><th>Details</th><th>Amount</th></tr>${lines.map(l=>`<tr>${l.map(v=>`<td>${v}</td>`).join('')}</tr>`).join('')}</table>
-   <table class="total">${sumRow(years>1?`AMC value (${years} years)`:'AMC value (full year)',rs(total*years))}${sumRow('AMC payment received till now',rs(got))}${sumRow('AMC for '+title,rs(row.amc))}${sumRow('Extra service',rs(row.extra))}${sumRow('Previous balance',rs(prev))}${sumRow('Paid / advance adjusted','- '+rs(row.paid))}${sumRow('Total payable',rs(prev+row.due),'grand')}</table>
+   <table class="items"><tr><th>Description</th><th>Amount</th></tr><tr><td>AMC charges for ${title}</td><td>${rs(row.amc)}</td></tr></table>
+   <table class="total">${sumRow(years>1?`AMC value (${years} years)`:'AMC value (full year)',rs(total*years))}${sumRow('AMC payment received till now',rs(got))}${sumRow('AMC for '+title,rs(row.amc))}${sumRow('Previous balance',rs(prev))}${sumRow('Paid / advance adjusted','- '+rs(row.a))}${sumRow('Total payable',rs(prev+row.amc-row.a),'grand')}</table>
    <div class="bfoot"><div>Thank you for your business.<br><small>Please pay by the bill date.</small></div><div>For MS INFOTECH<br><br><br>Authorised signatory</div></div></div>`;
   }
  }catch(e){fail(e)}
